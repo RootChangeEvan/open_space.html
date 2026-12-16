@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propose a Session &mdash; Open-Space Learning &amp; Collaboration Exchange</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --ink:#1a1f24; --muted:#6b7280; --line:#e2e5e9; --bg:#ffffff; --panel:#f7f8fa;
+    --gold:#b7893f; --gold-dark:#8f6a2d; --green:#2f6b4f; --red:#a3312a;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:40px 20px 60px}
+  h1{font-size:24px;margin:0 0 6px}
+  p.sub{color:var(--muted);margin:0 0 24px;font-size:15px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  label{display:block;font-size:13px;font-weight:600;color:#3a3f46;margin:14px 0 5px}
+  label:first-child{margin-top:0}
+  input[type=text],textarea,select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;
+    font-size:15px;font-family:inherit;background:#fff;color:var(--ink);
+  }
+  textarea{resize:vertical;min-height:80px}
+  .btn{
+    display:inline-block;padding:12px 22px;border-radius:8px;border:none;
+    background:var(--gold);color:#fff;font-size:15px;font-weight:600;cursor:pointer;
+  }
+  .btn:hover{background:var(--gold-dark)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:160px}
+  .status{font-size:13.5px;margin-top:10px;min-height:18px}
+  .tip-box{
+    background:#fff8ec;border:1px solid #f0d4b8;border-radius:8px;
+    padding:10px 14px;margin:6px 0 10px;font-size:12.5px;color:#5a4428;
+  }
+  .tip-box p{margin:0 0 4px;font-weight:600;color:var(--gold-dark)}
+  .tip-box ul{margin:0;padding-left:18px}
+  .tip-box li{margin-bottom:3px}
+  .status.ok{color:var(--green);font-weight:600}
+  .status.err{color:var(--red)}
+  .done-box{display:none;text-align:center;padding:30px 10px}
+  .done-box h2{color:var(--green);margin-bottom:6px}
+  .footer-note{color:var(--muted);font-size:12.5px;margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Propose a Session</h1>
+  <p class="sub">Open-Space Learning &amp; Collaboration Exchange &mdash; tell us what you'd like to host. Root Change and TCC will help organize offerings, combine overlapping proposals, and assign rounds and locations closer to the event.</p>
+
+  <div class="card" id="form-card">
+    <label>Session title</label>
+    <input type="text" id="p_title" placeholder="e.g. Rapid-response protocols for election week">
+
+    <div class="row">
+      <div><label>Your name</label><input type="text" id="p_host" placeholder="Host name"></div>
+      <div><label>Organization</label><input type="text" id="p_org" placeholder="e.g. Michigan DRN"></div>
+    </div>
+
+    <label>Session description</label>
+    <div class="tip-box">
+      <p>Tips for a compelling description</p>
+      <ul>
+        <li>Say what participants will actually do, not just the topic &mdash; "work through a real scenario together," not "discuss BWS."</li>
+        <li>Name who it's especially useful for, so the right people choose it.</li>
+        <li>Include one concrete detail that helps someone picture the room.</li>
+        <li>Keep it to 2-3 sentences.</li>
+      </ul>
+    </div>
+    <textarea id="p_desc" placeholder="Demonstration, peer coaching, practical exercise, open discussion..."></textarea>
+
+    <label>Round preference (optional)</label>
+    <select id="p_round">
+      <option value="">No preference</option>
+      <option value="1">Round 1</option>
+      <option value="2">Round 2</option>
+      <option value="3">Round 3</option>
+    </select>
+
+    <div style="margin-top:18px">
+      <button class="btn" id="p_submit" onclick="submitProposal()">Submit proposal</button>
+    </div>
+    <div class="status" id="p_status"></div>
+  </div>
+
+  <div class="card done-box" id="done-card">
+    <h2>Thank you!</h2>
+    <p>Your session proposal was submitted. We'll follow up with your round and location as the summit gets closer.</p>
+    <button class="btn" onclick="resetForm()">Propose another session</button>
+  </div>
+
+  <p class="footer-note">Questions about the Open-Space Exchange? Reach out to your Root Change contact.</p>
+</div>
+
+<script>
+const SUPABASE_URL = "https://pfrqejmgfrnzlubyfutj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_X1-miWgIMt3gDgyCwuSCqQ_jCWW94ix";
+
+let db = null;
+function initDb(){
+  if(!window.supabase || !window.supabase.createClient){ return null; }
+  if(!db) db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  return db;
+}
+
+async function submitProposal(){
+  const title = document.getElementById("p_title").value.trim();
+  const host = document.getElementById("p_host").value.trim();
+  const org = document.getElementById("p_org").value.trim();
+  const desc = document.getElementById("p_desc").value.trim();
+  const roundPref = document.getElementById("p_round").value;
+  const statusEl = document.getElementById("p_status");
+  const btn = document.getElementById("p_submit");
+
+  if(!title){ statusEl.className="status err"; statusEl.textContent="Please enter a session title."; return; }
+
+  btn.disabled = true;
+  statusEl.className="status"; statusEl.textContent="Submitting...";
+
+  const client = initDb();
+  if(!client){
+    statusEl.className="status err";
+    statusEl.textContent="Could not connect just yet — please wait a moment and try again.";
+    btn.disabled = false;
+    setTimeout(function(){ btn.disabled = false; }, 100);
+    return;
+  }
+
+  try{
+    const payload = {
+      title: title,
+      host_name: host || null,
+      host_org: org || null,
+      description: desc || null,
+      round: roundPref ? parseInt(roundPref,10) : null,
+      status: "proposed"
+    };
+    const { error } = await client.from("open_space_sessions").insert(payload);
+    if(error) throw error;
+    document.getElementById("form-card").style.display = "none";
+    document.getElementById("done-card").style.display = "block";
+  }catch(err){
+    statusEl.className="status err";
+    statusEl.textContent="Submission failed: "+err.message;
+    btn.disabled = false;
+  }
+}
+
+function resetForm(){
+  document.getElementById("p_title").value="";
+  document.getElementById("p_host").value="";
+  document.getElementById("p_org").value="";
+  document.getElementById("p_desc").value="";
+  document.getElementById("p_round").value="";
+  document.getElementById("p_status").textContent="";
+  document.getElementById("p_submit").disabled=false;
+  document.getElementById("done-card").style.display = "none";
+  document.getElementById("form-card").style.display = "block";
+}
+</script>
+</body>
+</html>
