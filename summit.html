@@ -77,6 +77,7 @@
   .mode-card.disabled{opacity:.55}
   .mode-card.disabled h3{color:var(--muted)}
   .mode-card.now{border-color:var(--gold);background:#fff8ec}
+  .when-tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
   .now-tag{display:inline-block;background:var(--gold);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;margin-bottom:6px}
   .now-banner{display:block;background:#fff8ec;border:1px solid #f0d4b8;border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;font-size:14px;color:#5a4428;text-decoration:none}
   .now-banner strong{color:var(--gold-dark)}
@@ -165,10 +166,10 @@ const MEMBER_INVOLVEMENT = {
 /* Sessions, named as in the participant agenda. Activity numbers follow the
    facilitator program design (Version 3). Times are intentionally omitted. */
 const SESSIONS = [
-  { key:"connect", day:1, title:"Welcome and Making Connections", nav:null, route:null,
+  { key:"connect", when:"Day 1, morning", day:1, title:"Welcome and Making Connections", nav:null, route:null,
     blurb:"Meet colleagues from across states and programs and make new connections as we begin our time together.",
     activities:[{key:"warmup", label:"Interactive Warm-Up"}] },
-  { key:"stock", day:1, title:"Taking Stock: Lessons from the Midterms and the Road Ahead", nav:"Taking Stock", route:"taking-stock",
+  { key:"stock", when:"Day 1, morning", day:1, title:"Taking Stock: Lessons from the Midterms and the Road Ahead", nav:"Taking Stock", route:"taking-stock",
     blurb:"What did we learn from the election cycle? How well did our preparations serve us, and what remains untested? Compare experiences across states and programs.",
     activities:[
       {key:"1.1", label:"1.1 Opening Reflections"},
@@ -176,7 +177,7 @@ const SESSIONS = [
       {key:"1.3", label:"1.3 Cross-Perspective Conversations"},
       {key:"1.4", label:"1.4 Plenary Synthesis"},
       {key:"1.5", label:"1.5 Closing and Transition"} ] },
-  { key:"local", day:1, title:"Building Locally Led and Sustainable Networks", nav:"Locally Led Networks", route:"locally-led",
+  { key:"local", when:"Day 1, early afternoon", day:1, title:"Building Locally Led and Sustainable Networks", nav:"Locally Led Networks", route:"locally-led",
     blurb:"What does greater local ownership look like in practice? Hear from colleagues in Wisconsin, North Carolina, Montana and Georgia about their choices and challenges.",
     activities:[
       {key:"2.1", label:"2.1 Introduction and Framing"},
@@ -184,17 +185,17 @@ const SESSIONS = [
       {key:"2.3", label:"2.3 Facilitated Conversation"},
       {key:"2.4", label:"2.4 Table Discussions"},
       {key:"2.5", label:"2.5 Audience Discussion and Key Takeaways"} ] },
-  { key:"openspace", day:1, title:"Learning from One Another: An Open-Space Exchange", nav:"Open-Space Exchange", route:null, external:true,
+  { key:"openspace", when:"Day 1, afternoon", day:1, title:"Learning from One Another: An Open-Space Exchange", nav:"Open-Space Exchange", route:null, external:true,
     blurb:"Tap into the expertise of colleagues from across states and programs. Choose from two rounds of participant-led sessions.",
     activities:[
       {key:"3.1", label:"3.1 Welcome and Marketplace Instructions"},
       {key:"3.2", label:"3.2 Round 1"},
       {key:"3.3", label:"3.3 Round 2"},
       {key:"3.4", label:"3.4 Closing Harvest and Cross-Program Collaboration"} ] },
-  { key:"welcomeback", day:2, title:"Welcome Back: Reflections from Day 1", nav:null, route:"welcome-back",
+  { key:"welcomeback", when:"Day 2, morning", day:2, title:"Welcome Back: Reflections from Day 1", nav:null, route:"welcome-back",
     blurb:"Revisit key insights from the first day and consider how they can inform the work ahead.",
     activities:[{key:"welcome", label:"Welcome Back"}] },
-  { key:"next", day:2, title:"Shaping Our Next Steps: DRN Priorities, Roles, and Opportunities", nav:"Shaping Our Next Steps", route:"next-steps",
+  { key:"next", when:"Day 2, morning", day:2, title:"Shaping Our Next Steps: DRN Priorities, Roles, and Opportunities", nav:"Shaping Our Next Steps", route:"next-steps",
     blurb:"Work with your state team to explore your DRN's current and emerging roles, identify strategic priorities for 2027 and beyond, and develop an initial roadmap.",
     activities:[
       {key:"4.1", label:"4.1 Welcome and Platform Orientation"},
@@ -203,12 +204,12 @@ const SESSIONS = [
       {key:"4.3b", label:"4.3 Shape Our Next Steps, Part 2"},
       {key:"4.4", label:"4.4 Cross-State Peer Feedback"},
       {key:"4.5", label:"4.5 Morning Wrap-Up"} ] },
-  { key:"roadmaps", day:2, title:"Developing Our DRN Roadmaps", nav:"Developing Our Roadmaps", route:"roadmaps",
+  { key:"roadmaps", when:"Day 2, afternoon", day:2, title:"Developing Our DRN Roadmaps", nav:"Developing Our Roadmaps", route:"roadmaps",
     blurb:"Return to your state team to refine priorities, identify practical next steps and consider how to involve your broader membership.",
     activities:[
       {key:"4.6a", label:"4.6 Orientation"},
       {key:"4.6b", label:"4.6 State Working Sessions"} ] },
-  { key:"closing", day:2, title:"Connections, Commitments, and Celebration", nav:"Commitments", route:"closing",
+  { key:"closing", when:"Day 2, afternoon", day:2, title:"Connections, Commitments, and Celebration", nav:"Commitments", route:"closing",
     blurb:"Reflect on what we have learned, reconnect with colleagues and share commitments and possibilities to carry forward.",
     activities:[
       {key:"5.1", label:"5.1 Opening Reflections"},
@@ -398,7 +399,8 @@ function topbar(current){
   return h;
 }
 function shell(current, title, sub, inner){
-  return topbar(current) + '<div class="wrap wide"><div id="now-banner"></div><h1>'+esc(title)+'</h1>' +
+  const _s = sessionByKey(current);
+  return topbar(current) + '<div class="wrap wide"><div id="now-banner"></div>' + (_s && _s.when ? '<div class="when-tag">'+esc(_s.when)+'</div>' : '') + '<h1>'+esc(title)+'</h1>' +
     (sub ? '<p class="sub">'+sub+'</p>' : '') + inner + '</div>';
 }
 function stateBar(fn){
@@ -411,7 +413,7 @@ function stateBar(fn){
    ============================================================ */
 function sessionCard(s){
   const href = sessionHref(s);
-  const inner = '<span class="now-tag" style="display:none">Happening now</span><h3>'+esc(s.title)+'</h3><p>'+esc(s.blurb)+'</p>';
+  const inner = '<span class="now-tag" style="display:none">Happening now</span><div class="when-tag">'+esc(s.when||"")+'</div><h3>'+esc(s.title)+'</h3><p>'+esc(s.blurb)+'</p>';
   return href ? '<a class="mode-card" data-session-card="'+s.key+'" href="'+esc(href)+'">'+inner+'</a>'
               : '<div class="mode-card" data-session-card="'+s.key+'" style="cursor:default">'+inner+'</div>';
 }
@@ -950,7 +952,7 @@ function facDrawPhase(ph){
   const curIdx = (ph && ph.current_block===facSession) ? s.activities.findIndex(function(a){ return a.key===ph.current_stage; }) : -1;
   el.innerHTML = '<div class="card"><p class="sub" style="margin-bottom:10px">Set what is happening now. Participants see it on the home screen and at the top of each session page. The Open-Space Exchange runs its own round control in that app.</p>' +
     '<label>Session</label><div class="block-select">' + SESSIONS.map(function(x){
-      return '<button class="'+(x.key===facSession?"active":"")+'" onclick="facPickSession(\''+x.key+'\')">'+esc(x.title.split(":")[0])+'</button>';
+      return '<button class="'+(x.key===facSession?"active":"")+'" onclick="facPickSession(\''+x.key+'\')">'+esc(x.title.split(":")[0])+'<br><span style="font-weight:400;font-size:11px;opacity:.75">'+esc(x.when||"")+'</span></button>';
     }).join("") + '</div>' +
     '<label>Activity in "'+esc(s.title)+'"</label><div class="phase-track">' + s.activities.map(function(a,i){
       let cls = "phase-btn"; if(i===curIdx) cls += " current"; else if(curIdx>-1 && i<curIdx) cls += " past";
