@@ -277,7 +277,7 @@ function topbar(current){
     ["projector", "Projector"],
     ["facilitator", "Facilitator"]
   ];
-  let html = '<nav class="topbar"><div style="font-weight:700;font-size:14px">Open-Space Exchange</div><div style="display:flex;gap:16px;flex-wrap:wrap">';
+  let html = '<nav class="topbar"><div style="font-weight:700;font-size:14px"><a href="https://rootchangeevan.github.io/open_space.html/summit.html" style="color:var(--gold-dark,#8f6a2d);font-weight:600;margin-right:14px">&larr; Back to Summit App</a>Open-Space Exchange</div><div style="display:flex;gap:16px;flex-wrap:wrap">';
   links.forEach(function(l){
     html += '<a href="#/'+l[0]+'"'+(current===l[0]?' style="color:var(--ink);font-weight:700"':'')+'>'+l[1]+'</a>';
   });
