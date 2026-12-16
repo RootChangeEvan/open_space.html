@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open-Space Learning &amp; Collaboration Exchange</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --ink:#1a1f24; --muted:#6b7280; --line:#e2e5e9; --bg:#ffffff; --panel:#f7f8fa;
+    --gold:#b7893f; --gold-dark:#8f6a2d; --green:#2f6b4f; --red:#a3312a;
+    --blue:#2a5d8f; --shadow:0 2px 10px rgba(0,0,0,.06);
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5;
+  }
+  a{color:var(--blue)}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  .wrap.wide{max-width:1400px}
+  h1{font-size:26px;margin:0 0 6px}
+  h2{font-size:19px;margin:28px 0 10px}
+  h3{font-size:15px;margin:0 0 6px}
+  p.sub{color:var(--muted);margin:0 0 24px;font-size:15px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+  label{display:block;font-size:13px;font-weight:600;color:#3a3f46;margin:12px 0 5px}
+  input[type=text],input[type=number],textarea,select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;
+    font-size:15px;font-family:inherit;background:#fff;color:var(--ink);
+  }
+  textarea{resize:vertical;min-height:70px}
+  .btn{
+    display:inline-block;padding:11px 20px;border-radius:8px;border:none;
+    background:var(--gold);color:#fff;font-size:15px;font-weight:600;cursor:pointer;
+  }
+  .btn:hover{background:var(--gold-dark)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.small{padding:6px 12px;font-size:13px}
+  .btn.danger{background:var(--red)}
+  .btn.green{background:var(--green)}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:140px}
+  .status{font-size:13px;margin-top:8px;min-height:18px}
+  .status.ok{color:var(--green)}
+  .status.err{color:var(--red)}
+  .tip-box{
+    background:#fff8ec;border:1px solid #f0d4b8;border-radius:8px;
+    padding:10px 14px;margin:6px 0 10px;font-size:12.5px;color:#5a4428;
+  }
+  .tip-box p{margin:0 0 4px;font-weight:600;color:var(--gold-dark)}
+  .tip-box ul{margin:0;padding-left:18px}
+  .tip-box li{margin-bottom:3px}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.proposed{background:#fff3da;color:#8a5a00}
+  .pill.confirmed{background:#e3f1e9;color:var(--green)}
+  .pill.cancelled{background:#f2e4e2;color:var(--red)}
+  .pill.merged{background:#e9e9ea;color:#555}
+  .landing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:20px}
+  .mode-card{
+    display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;text-decoration:none;color:var(--ink);transition:box-shadow .15s;
+  }
+  .mode-card:hover{box-shadow:var(--shadow)}
+  .mode-card h3{color:var(--gold-dark);font-size:16px;margin-bottom:4px}
+  .mode-card p{color:var(--muted);font-size:13.5px;margin:0}
+  nav.topbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 20px;border-bottom:1px solid var(--line);background:#fff;
+  }
+  nav.topbar a{font-size:13px;color:var(--muted);text-decoration:none}
+  nav.topbar a:hover{color:var(--ink)}
+  .gate{max-width:360px;margin:80px auto;text-align:center}
+  .hidden{display:none !important}
+  table.sess-table{width:100%;border-collapse:collapse;font-size:14px}
+  table.sess-table th,table.sess-table td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.sess-table th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  .inline-input{padding:6px 8px;font-size:13px;border:1px solid var(--line);border-radius:6px;width:100%}
+  .tab-bar{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px}
+  .tab-btn{padding:10px 16px;background:none;border:none;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px}
+  .tab-btn.active{color:var(--gold-dark);border-bottom-color:var(--gold)}
+  .phase-track{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+  .phase-btn{flex:1;min-width:90px;padding:14px 8px;text-align:center;border-radius:8px;border:2px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
+  .phase-btn.current{border-color:var(--gold);background:#fff8ec;color:var(--gold-dark)}
+  .phase-btn.past{color:var(--green);border-color:#d6e9df}
+  .dup-banner{border:1px solid #f0d4b8;background:#fff8ec}
+  .dup-pair{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0d4b8;font-size:13.5px}
+  .dup-pair:last-child{border-bottom:none}
+  .dup-badge{display:inline-block;background:#fde8d8;color:#a3312a;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:6px;vertical-align:middle}
+  tr.dup-row td{background:#fffaf0}
+
+  /* ---- PROJECTOR VIEW ---- */
+  body.projector{background:#10141a;color:#f3f4f6;margin:0}
+  .proj-wrap{min-height:100vh;display:flex;flex-direction:column;padding:40px 60px}
+  .proj-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:28px}
+  .proj-title{font-size:42px;font-weight:800;letter-spacing:-.01em}
+  .proj-sub{font-size:20px;color:#9aa4b2}
+  .proj-badge{font-size:18px;color:#c9a35b;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+  .proj-grid{
+    flex:1;display:grid;gap:22px;
+    grid-template-columns:repeat(auto-fit,minmax(340px,1fr));
+    align-content:start;
+  }
+  .proj-session{
+    background:#1a2029;border:1px solid #2a313d;border-radius:16px;padding:26px 28px;
+  }
+  .proj-session h3{font-size:24px;color:#fff;margin:0 0 10px;font-weight:700;line-height:1.25}
+  .proj-session .loc{display:inline-block;background:#2a3140;color:#c9a35b;font-weight:700;font-size:16px;padding:4px 12px;border-radius:7px;margin-bottom:10px}
+  .proj-session .host{font-size:16px;color:#9aa4b2}
+  .proj-empty{font-size:28px;color:#6b7684;text-align:center;margin-top:120px}
+  .proj-welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .proj-welcome h1{font-size:56px;margin-bottom:18px}
+  .proj-welcome p{font-size:24px;color:#aab3c0;max-width:900px}
+  .proj-break-note{font-size:22px;color:#c9a35b;margin-bottom:18px}
+  .proj-harvest{max-width:1100px;margin:0 auto;font-size:19px;line-height:1.65}
+  .proj-harvest h2{color:#c9a35b;font-size:26px;margin-top:26px}
+  .proj-harvest strong{color:#fff}
+  .proj-exit{
+    position:fixed;top:16px;right:20px;z-index:60;
+    display:inline-flex;align-items:center;gap:5px;
+    background:#262e3a;border:1px solid #3a4454;color:#e2e6ec;
+    font-size:14px;font-weight:600;text-decoration:none;
+    padding:8px 14px;border-radius:8px;
+  }
+  .proj-exit:hover{background:#333d4c}
+  .proj-phasebar{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;
+    display:flex;align-items:center;gap:12px;
+    background:#1a2029;border:1px solid #3a4454;border-radius:999px;
+    padding:8px 10px;box-shadow:0 4px 20px rgba(0,0,0,.4);
+  }
+  .proj-phasebar button{
+    background:#2a3140;border:1px solid #3a4454;color:#e2e6ec;
+    width:34px;height:34px;border-radius:999px;font-size:17px;font-weight:700;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  .proj-phasebar button:hover{background:#3a4454}
+  .proj-phasebar button:disabled{opacity:.35;cursor:default}
+  .proj-phasebar #proj-phase-label{
+    color:#c9a35b;font-weight:700;font-size:14px;min-width:120px;text-align:center;
+  }
+
+  /* ---- PHONE VIEW ---- */
+  .phone-sess{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px;background:#fff}
+  .phone-sess h3{font-size:16px;margin-bottom:3px}
+  .phone-sess .loc{color:var(--gold-dark);font-weight:700;font-size:13.5px}
+  .phone-sess .host{color:var(--muted);font-size:13px;margin-top:2px}
+  .rate-link{display:inline-block;margin-top:10px;font-size:13px;color:var(--muted);text-decoration:none;border-top:1px solid var(--line);padding-top:9px;width:100%}
+  .rate-link:hover{color:var(--gold-dark)}
+  .rate-prompt{font-size:12.5px;color:var(--muted);margin:10px 0 6px;border-top:1px solid var(--line);padding-top:9px}
+  .rate-done{font-size:13px;color:var(--green);font-weight:600;margin:10px 0 0;border-top:1px solid var(--line);padding-top:9px}
+  .rate-done a{color:var(--muted);font-weight:400;margin-left:4px}
+  .rate-row{display:flex;gap:8px}
+  .rate-btn{
+    flex:1;padding:9px 0;text-align:center;border:1px solid var(--line);border-radius:7px;
+    background:#fff;cursor:pointer;font-weight:700;font-size:15px;
+  }
+  .rate-btn:hover{background:var(--gold);border-color:var(--gold);color:#fff}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const SUPABASE_URL = "https://pfrqejmgfrnzlubyfutj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_X1-miWgIMt3gDgyCwuSCqQ_jCWW94ix";
+const EDGE_FUNCTION_URL = SUPABASE_URL + "/functions/v1/synthesize";
+const FACILITATOR_PW = "rc_admin_2026";
+
+const PHASES = [
+  { key:"pre",     label:"Pre-Event",   round:null },
+  { key:"round1",  label:"Round 1",     round:1 },
+  { key:"round2",  label:"Round 2",     round:2 },
+  { key:"break",   label:"Break",       round:3 }, // preview round 3 during break
+  { key:"round3",  label:"Round 3",     round:3 },
+  { key:"harvest", label:"Closing Harvest", round:null }
+];
+
+let db = null;
+function initDb(){
+  if(!window.supabase || !window.supabase.createClient){ return null; }
+  if(!db) db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  return db;
+}
+
+function phaseInfo(key){ return PHASES.find(function(p){ return p.key===key; }) || PHASES[0]; }
+function phaseIndex(key){ return PHASES.findIndex(function(p){ return p.key===key; }); }
+
+function esc(s){
+  if(s===null||s===undefined) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function mdToHtml(md){
+  if(!md) return "";
+  const lines = md.split("\n");
+  let html = ""; let inList=false;
+  function inlineFmt(t){
+    t = esc(t);
+    t = t.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+    t = t.replace(/\*(.+?)\*/g,"<em>$1</em>");
+    return t;
+  }
+  lines.forEach(function(raw){
+    const line = raw.trim();
+    if(!line){ if(inList){ html+="</ul>"; inList=false; } return; }
+    let m;
+    if((m=line.match(/^## (.+)$/))){ if(inList){html+="</ul>";inList=false;} html+="<h2>"+inlineFmt(m[1])+"</h2>"; return; }
+    if((m=line.match(/^# (.+)$/))){ if(inList){html+="</ul>";inList=false;} html+="<h2>"+inlineFmt(m[1])+"</h2>"; return; }
+    if((m=line.match(/^[-*] (.+)$/))){ if(!inList){html+="<ul>";inList=true;} html+="<li>"+inlineFmt(m[1])+"</li>"; return; }
+    if(inList){html+="</ul>";inList=false;}
+    html += "<p>"+inlineFmt(line)+"</p>";
+  });
+  if(inList) html+="</ul>";
+  return html;
+}
+
+async function callClaude(system, userText, maxTokens){
+  const res = await fetch(EDGE_FUNCTION_URL,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
+    body: JSON.stringify({system:system, user:userText, max_tokens: maxTokens||2500})
+  });
+  if(!res.ok){ const t = await res.text(); throw new Error("Synthesis error ("+res.status+"): "+t); }
+  const data = await res.json();
+  if(typeof data.text === "string") return data.text;
+  if(data.content && data.content[0] && data.content[0].text) return data.content[0].text;
+  throw new Error("Unexpected response from synthesis function.");
+}
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+const routes = {
+  "":          renderLanding,
+  "propose":   renderPropose,
+  "facilitator": renderFacilitatorEntry,
+  "projector": renderProjector,
+  "phone":     renderPhone,
+  "host":      renderHost
+};
+
+let facAuthed = false;
+try{ facAuthed = sessionStorage.getItem("os_fac_auth") === "1"; }catch(e){}
+
+function renderFacilitatorEntry(){
+  if(facAuthed) renderFacilitatorApp(); else renderFacilitatorGate();
+}
+
+function router(){
+  const hash = (location.hash||"").replace(/^#\/?/,"");
+  const path = hash.split("?")[0];
+  document.body.className = (path==="projector") ? "projector" : "";
+  const fn = routes[path] || renderLanding;
+  fn();
+}
+window.addEventListener("hashchange", router);
+window.addEventListener("DOMContentLoaded", function(){
+  if(!window.supabase){
+    setTimeout(router, 400);
+  } else {
+    router();
+  }
+});
+
+function topbar(current){
+  const links = [
+    ["", "Home"],
+    ["propose", "Propose a Session"],
+    ["host", "Host Capture"],
+    ["phone", "What's On Now"],
+    ["projector", "Projector"],
+    ["facilitator", "Facilitator"]
+  ];
+  let html = '<nav class="topbar"><div style="font-weight:700;font-size:14px">Open-Space Exchange</div><div style="display:flex;gap:16px;flex-wrap:wrap">';
+  links.forEach(function(l){
+    html += '<a href="#/'+l[0]+'"'+(current===l[0]?' style="color:var(--ink);font-weight:700"':'')+'>'+l[1]+'</a>';
+  });
+  html += '</div></nav>';
+  return html;
+}
+
+/* ============================================================
+   LANDING
+   ============================================================ */
+function renderLanding(){
+  document.getElementById("app").innerHTML =
+    topbar("") +
+    '<div class="wrap">' +
+      '<h1>Open-Space Learning &amp; Collaboration Exchange</h1>' +
+      '<p class="sub">A participant-driven learning marketplace for the DRN &amp; Democracy Program network. Pick the view for what you are doing right now.</p>' +
+      '<div class="landing-grid">' +
+        '<a class="mode-card" href="#/propose"><h3>Propose a Session</h3><p>Submit a topic you want to host, before or during the summit.</p></a>' +
+        '<a class="mode-card" href="#/phone"><h3>What\'s On Now</h3><p>See which sessions are running this round, where, and rate how helpful each one was.</p></a>' +
+        '<a class="mode-card" href="#/host"><h3>I\'m Hosting a Session</h3><p>Capture your session\'s insights, resources, and open questions.</p></a>' +
+      '</div>' +
+    '</div>';
+}
+
+/* ============================================================
+   PROPOSE A SESSION (public intake)
+   ============================================================ */
+function renderPropose(){
+  document.getElementById("app").innerHTML =
+    topbar("propose") +
+    '<div class="wrap">' +
+      '<h1>Propose a Session</h1>' +
+      '<p class="sub">Tell us what you want to host. Root Change and TCC will help organize offerings, combine overlapping proposals, and assign rounds and locations before the event.</p>' +
+      '<div class="card">' +
+        '<label>Session title</label><input type="text" id="p_title" placeholder="e.g. Rapid-response protocols for election week">' +
+        '<div class="row">' +
+          '<div><label>Your name</label><input type="text" id="p_host" placeholder="Host name"></div>' +
+          '<div><label>Organization</label><input type="text" id="p_org" placeholder="e.g. Michigan DRN"></div>' +
+        '</div>' +
+        '<label>Session description</label>' +
+        '<div class="tip-box">' +
+          '<p>Tips for a compelling description</p>' +
+          '<ul>' +
+            '<li>Say what participants will actually do, not just the topic &mdash; "work through a real scenario together," not "discuss BWS."</li>' +
+            '<li>Name who it\'s especially useful for, so the right people choose it.</li>' +
+            '<li>Include one concrete detail that helps someone picture the room.</li>' +
+            '<li>Keep it to 2-3 sentences.</li>' +
+          '</ul>' +
+        '</div>' +
+        '<textarea id="p_desc" placeholder="Demonstration, peer coaching, practical exercise, open discussion..."></textarea>' +
+        '<label>Round preference (optional)</label>' +
+        '<select id="p_round"><option value="">No preference</option><option value="1">Round 1</option><option value="2">Round 2</option><option value="3">Round 3</option></select>' +
+        '<div style="margin-top:14px"><button class="btn" id="p_submit" onclick="submitProposal()">Submit proposal</button></div>' +
+        '<div class="status" id="p_status"></div>' +
+      '</div>' +
+    '</div>';
+}
+
+async function submitProposal(){
+  const title = document.getElementById("p_title").value.trim();
+  const host = document.getElementById("p_host").value.trim();
+  const org = document.getElementById("p_org").value.trim();
+  const desc = document.getElementById("p_desc").value.trim();
+  const roundPref = document.getElementById("p_round").value;
+  const statusEl = document.getElementById("p_status");
+  const btn = document.getElementById("p_submit");
+  if(!title){ statusEl.className="status err"; statusEl.textContent="Please enter a session title."; return; }
+  btn.disabled = true;
+  const client = initDb();
+  if(!client){ statusEl.className="status err"; statusEl.textContent="Could not connect to the database."; btn.disabled=false; return; }
+  try{
+    const payload = {
+      title: title,
+      host_name: host || null,
+      host_org: org || null,
+      description: desc || null,
+      round: roundPref ? parseInt(roundPref,10) : null,
+      status: "proposed"
+    };
+    const { error } = await client.from("open_space_sessions").insert(payload);
+    if(error) throw error;
+    statusEl.className="status ok"; statusEl.textContent="Proposal submitted. Thank you — we'll follow up with your round and location.";
+    document.getElementById("p_title").value="";
+    document.getElementById("p_host").value="";
+    document.getElementById("p_org").value="";
+    document.getElementById("p_desc").value="";
+    document.getElementById("p_round").value="";
+  }catch(err){
+    statusEl.className="status err"; statusEl.textContent="Submission failed: "+err.message;
+  }finally{ btn.disabled=false; }
+}
+
+/* ============================================================
+   FACILITATOR (password-gated)
+   ============================================================ */
+function renderFacilitatorGate(){
+  document.getElementById("app").innerHTML =
+    topbar("facilitator") +
+    '<div class="gate">' +
+      '<h2>Facilitator Tools</h2>' +
+      '<p class="sub">Enter the facilitator password to continue.</p>' +
+      '<input type="text" id="fac_pw_name" style="display:none" autocomplete="username">' +
+      '<input type="password" id="fac_pw" placeholder="Password" onkeydown="if(event.key===\'Enter\') checkFacPw()">' +
+      '<div style="margin-top:12px"><button class="btn" onclick="checkFacPw()">Enter</button></div>' +
+      '<div class="status err" id="fac_pw_err"></div>' +
+    '</div>';
+}
+function checkFacPw(){
+  const pw = document.getElementById("fac_pw").value;
+  if(pw === FACILITATOR_PW){
+    facAuthed = true;
+    try{ sessionStorage.setItem("os_fac_auth","1"); }catch(e){}
+    renderFacilitatorApp();
+  } else {
+    document.getElementById("fac_pw_err").textContent = "Incorrect password.";
+  }
+}
+
+function facLogOut(){
+  facAuthed = false;
+  try{ sessionStorage.removeItem("os_fac_auth"); }catch(e){}
+  location.hash = "#/";
+}
+
+let facCurrentTab = "proposals";
+let facSessionsCache = [];
+let facStateCache = { phase: "pre" };
+
+function renderFacilitatorApp(){
+  document.getElementById("app").innerHTML =
+    topbar("facilitator") +
+    '<div class="wrap wide">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline">' +
+        '<h1>Facilitator Tools</h1>' +
+        '<a href="javascript:void(0)" onclick="facLogOut()" style="font-size:13px;color:var(--muted)">Log out</a>' +
+      '</div>' +
+      '<div class="tab-bar">' +
+        '<button class="tab-btn" id="tab-proposals" onclick="facSwitchTab(\'proposals\')">Proposals &amp; Curation</button>' +
+        '<button class="tab-btn" id="tab-phase" onclick="facSwitchTab(\'phase\')">Phase Control</button>' +
+        '<button class="tab-btn" id="tab-harvest" onclick="facSwitchTab(\'harvest\')">Closing Harvest</button>' +
+      '</div>' +
+      '<div id="fac-tab-content"></div>' +
+    '</div>';
+  facSwitchTab("proposals");
+}
+
+function facSwitchTab(tab){
+  facCurrentTab = tab;
+  ["proposals","phase","harvest"].forEach(function(t){
+    document.getElementById("tab-"+t).classList.toggle("active", t===tab);
+  });
+  if(tab==="proposals") facRenderProposals();
+  if(tab==="phase") facRenderPhase();
+  if(tab==="harvest") facRenderHarvest();
+}
+
+async function facLoadSessions(){
+  const client = initDb();
+  if(!client){ facSessionsCache = []; return; }
+  const { data, error } = await client.from("open_space_sessions").select("*").order("round",{ascending:true}).order("submitted_at",{ascending:true});
+  if(error){ facSessionsCache = []; return; }
+  facSessionsCache = data || [];
+}
+
+const DUP_STOPWORDS = {"a":1,"an":1,"the":1,"of":1,"for":1,"to":1,"in":1,"on":1,"and":1,"with":1,"your":1,"our":1,"about":1,"is":1,"are":1,"&":1};
+
+function dupTokens(title){
+  return (title||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/)
+    .filter(function(t){ return t && t.length>1 && !DUP_STOPWORDS[t]; });
+}
+
+function dupSimilarity(a,b){
+  const ta = dupTokens(a), tb = dupTokens(b);
+  if(!ta.length || !tb.length) return 0;
+  const setA = new Set(ta), setB = new Set(tb);
+  let overlap = 0;
+  setA.forEach(function(t){ if(setB.has(t)) overlap++; });
+  const union = new Set([...ta, ...tb]).size;
+  return union ? overlap/union : 0;
+}
+
+function findDuplicatePairs(rows){
+  const pairs = [];
+  const live = rows.filter(function(r){ return r.status !== "cancelled" && !r.merged_into; });
+  for(let i=0;i<live.length;i++){
+    for(let j=i+1;j<live.length;j++){
+      const score = dupSimilarity(live[i].title, live[j].title);
+      if(score >= 0.4) pairs.push({ a: live[i], b: live[j], score: score });
+    }
+  }
+  pairs.sort(function(x,y){ return y.score - x.score; });
+  return pairs;
+}
+
+async function facRenderProposals(){
+  const container = document.getElementById("fac-tab-content");
+  container.innerHTML = '<p class="sub">Loading sessions...</p>';
+  await facLoadSessions();
+  const rows = facSessionsCache;
+  const dupPairs = findDuplicatePairs(rows);
+  const dupRowIds = {};
+  dupPairs.forEach(function(p){ dupRowIds[p.a.id]=true; dupRowIds[p.b.id]=true; });
+
+  let dupBannerHtml = "";
+  if(dupPairs.length){
+    let dupRowsHtml = dupPairs.map(function(p){
+      return '<div class="dup-pair">' +
+        '<span>"'+esc(p.a.title)+'" <span style="color:var(--muted)">and</span> "'+esc(p.b.title)+'"' +
+        '<span style="color:var(--muted);font-size:12px"> &mdash; '+Math.round(p.score*100)+'% title overlap</span></span>' +
+        '<button class="btn small" onclick="facQuickMerge(\''+p.b.id+'\',\''+p.a.id+'\')">Merge second into first</button>' +
+      '</div>';
+    }).join("");
+    dupBannerHtml =
+      '<div class="card dup-banner">' +
+        '<h3>Possible duplicate proposals ('+dupPairs.length+')</h3>' +
+        '<p class="sub" style="margin-bottom:8px">Flagged by title overlap &mdash; check before merging, these are suggestions, not certainties.</p>' +
+        dupRowsHtml +
+      '</div>';
+  }
+
+  let tableRows = "";
+  rows.forEach(function(s){
+    const mergeOptions = rows.filter(function(r){return r.id!==s.id;}).map(function(r){
+      return '<option value="'+r.id+'"'+(s.merged_into===r.id?' selected':'')+'>'+esc(r.title)+'</option>';
+    }).join("");
+    tableRows += '<tr data-id="'+s.id+'"'+(dupRowIds[s.id]?' class="dup-row"':'')+'>' +
+      '<td style="min-width:200px"><input class="inline-input" data-field="title" value="'+esc(s.title)+'">'+(dupRowIds[s.id]?'<span class="dup-badge">Possible duplicate</span>':'')+'</td>' +
+      '<td style="min-width:140px">'+esc(s.host_name||"")+(s.host_org?'<br><span style="color:var(--muted);font-size:12px">'+esc(s.host_org)+'</span>':'')+'</td>' +
+      '<td style="width:70px"><select class="inline-input" data-field="round">' +
+        '<option value="">-</option>' +
+        '<option value="1"'+(s.round==1?' selected':'')+'>1</option>' +
+        '<option value="2"'+(s.round==2?' selected':'')+'>2</option>' +
+        '<option value="3"'+(s.round==3?' selected':'')+'>3</option>' +
+      '</select></td>' +
+      '<td style="width:110px"><input class="inline-input" data-field="location" value="'+esc(s.location||"")+'" placeholder="Table/room"></td>' +
+      '<td style="width:120px"><select class="inline-input" data-field="status">' +
+        '<option value="proposed"'+(s.status==="proposed"?' selected':'')+'>Proposed</option>' +
+        '<option value="confirmed"'+(s.status==="confirmed"?' selected':'')+'>Confirmed</option>' +
+        '<option value="cancelled"'+(s.status==="cancelled"?' selected':'')+'>Cancelled</option>' +
+      '</select></td>' +
+      '<td style="width:150px"><select class="inline-input" data-field="merged_into"><option value="">Not merged</option>'+mergeOptions+'</select></td>' +
+      '<td style="width:80px"><button class="btn small" onclick="facSaveRow(\''+s.id+'\')">Save</button></td>' +
+    '</tr>';
+  });
+  container.innerHTML =
+    dupBannerHtml +
+    '<div class="card">' +
+      '<h3>Add a session manually</h3>' +
+      '<div class="row">' +
+        '<input type="text" id="new_title" placeholder="Title">' +
+        '<input type="text" id="new_host" placeholder="Host name">' +
+        '<input type="text" id="new_org" placeholder="Org">' +
+        '<select id="new_round"><option value="">Round -</option><option value="1">Round 1</option><option value="2">Round 2</option><option value="3">Round 3</option></select>' +
+        '<input type="text" id="new_loc" placeholder="Table/room">' +
+        '<button class="btn small" onclick="facAddSession()">Add</button>' +
+      '</div>' +
+      '<div class="status" id="fac-add-status"></div>' +
+    '</div>' +
+    '<div class="card" style="overflow-x:auto">' +
+      '<table class="sess-table"><thead><tr><th>Title</th><th>Host</th><th>Round</th><th>Location</th><th>Status</th><th>Merged into</th><th></th></tr></thead>' +
+      '<tbody>'+(tableRows||'<tr><td colspan="7" style="color:var(--muted)">No sessions yet.</td></tr>')+'</tbody></table>' +
+      '<div class="status" id="fac-save-status"></div>' +
+    '</div>';
+}
+
+async function facAddSession(){
+  const title = document.getElementById("new_title").value.trim();
+  const statusEl = document.getElementById("fac-add-status");
+  if(!title){ statusEl.className="status err"; statusEl.textContent="Enter a title first."; return; }
+  const client = initDb();
+  const payload = {
+    title: title,
+    host_name: document.getElementById("new_host").value.trim() || null,
+    host_org: document.getElementById("new_org").value.trim() || null,
+    round: document.getElementById("new_round").value ? parseInt(document.getElementById("new_round").value,10) : null,
+    location: document.getElementById("new_loc").value.trim() || null,
+    status: "confirmed"
+  };
+  const { error } = await client.from("open_space_sessions").insert(payload);
+  if(error){ statusEl.className="status err"; statusEl.textContent=error.message; return; }
+  statusEl.className="status ok"; statusEl.textContent="Added.";
+  facRenderProposals();
+}
+
+async function facSaveRow(id){
+  const tr = document.querySelector('tr[data-id="'+id+'"]');
+  if(!tr) return;
+  const statusEl = document.getElementById("fac-save-status");
+  const get = function(field){ const el = tr.querySelector('[data-field="'+field+'"]'); return el ? el.value : null; };
+  const payload = {
+    title: get("title"),
+    round: get("round") ? parseInt(get("round"),10) : null,
+    location: get("location") || null,
+    status: get("status"),
+    merged_into: get("merged_into") || null
+  };
+  const client = initDb();
+  const { error } = await client.from("open_space_sessions").update(payload).eq("id", id);
+  if(error){ statusEl.className="status err"; statusEl.textContent=error.message; return; }
+  statusEl.className="status ok"; statusEl.textContent="Saved.";
+  setTimeout(function(){ if(statusEl) statusEl.textContent=""; }, 2500);
+}
+
+async function facQuickMerge(idToMerge, idToKeep){
+  const client = initDb();
+  if(!client) return;
+  const { error } = await client.from("open_space_sessions").update({
+    merged_into: idToKeep,
+    status: "cancelled"
+  }).eq("id", idToMerge);
+  if(error){ alert("Merge failed: "+error.message); return; }
+  facRenderProposals();
+}
+
+async function facLoadState(){
+  const client = initDb();
+  if(!client) return;
+  const { data, error } = await client.from("open_space_state").select("*").eq("id",1).single();
+  if(!error && data) facStateCache = data;
+}
+
+async function facRenderPhase(){
+  const container = document.getElementById("fac-tab-content");
+  container.innerHTML = '<p class="sub">Loading...</p>';
+  await facLoadState();
+  const curIdx = phaseIndex(facStateCache.phase);
+  let track = '<div class="phase-track">';
+  PHASES.forEach(function(p,i){
+    let cls = "phase-btn";
+    if(i===curIdx) cls+=" current"; else if(i<curIdx) cls+=" past";
+    track += '<button class="'+cls+'" onclick="facSetPhase(\''+p.key+'\')">'+esc(p.label)+'</button>';
+  });
+  track += '</div>';
+  container.innerHTML =
+    '<div class="card">' +
+      '<h3>Live phase</h3>' +
+      '<p class="sub" style="margin-bottom:0">Click a phase to advance (or roll back) the marketplace board and participant view. This is manual on purpose — set it whenever the room is actually ready, not on a timer.</p>' +
+      track +
+      '<p style="font-size:14px;color:var(--muted)">Current phase: <strong style="color:var(--ink)">'+esc(phaseInfo(facStateCache.phase).label)+'</strong></p>' +
+      '<div class="status" id="fac-phase-status"></div>' +
+    '</div>';
+}
+
+async function facSetPhase(key){
+  const client = initDb();
+  const statusEl = document.getElementById("fac-phase-status");
+  const { error } = await client.from("open_space_state").update({phase:key}).eq("id",1);
+  if(error){ statusEl.className="status err"; statusEl.textContent=error.message; return; }
+  statusEl.className="status ok"; statusEl.textContent="Phase updated.";
+  facRenderPhase();
+}
+
+async function facRenderHarvest(){
+  const container = document.getElementById("fac-tab-content");
+  container.innerHTML = '<p class="sub">Loading...</p>';
+  await facLoadState();
+  container.innerHTML =
+    '<div class="card">' +
+      '<h3>Generate the closing harvest synthesis</h3>' +
+      '<p class="sub" style="margin-bottom:10px">Pulls every host capture, participant reflection, and session rating collected so far and asks Claude to surface the strongest themes, useful ideas, and collaboration opportunities for the closing harvest. This is shown on the projector and participant view once generated.</p>' +
+      '<button class="btn" id="harvest-gen-btn" onclick="facGenerateHarvest()">Generate synthesis</button>' +
+      '<div class="status" id="fac-harvest-status"></div>' +
+      '<div id="fac-harvest-preview" style="margin-top:16px;font-size:14.5px"></div>' +
+    '</div>';
+  if(facStateCache.harvest_summary){
+    document.getElementById("fac-harvest-preview").innerHTML =
+      '<p style="color:var(--muted);font-size:12.5px">Last generated: '+(facStateCache.harvest_generated_at ? new Date(facStateCache.harvest_generated_at).toLocaleString() : "unknown")+'</p>' +
+      mdToHtml(facStateCache.harvest_summary);
+  }
+}
+
+async function facGenerateHarvest(){
+  const btn = document.getElementById("harvest-gen-btn");
+  const statusEl = document.getElementById("fac-harvest-status");
+  const preview = document.getElementById("fac-harvest-preview");
+  btn.disabled = true;
+  statusEl.className="status"; statusEl.textContent="Gathering captures and reflections...";
+  preview.innerHTML = "";
+  const client = initDb();
+  try{
+    const [sessRes, capRes, refRes, ratRes] = await Promise.all([
+      client.from("open_space_sessions").select("*").eq("status","confirmed"),
+      client.from("open_space_captures").select("*"),
+      client.from("open_space_reflections").select("*"),
+      client.from("open_space_ratings").select("*")
+    ]);
+    const sessions = sessRes.data || [];
+    const captures = capRes.data || [];
+    const reflections = refRes.data || [];
+    const ratings = ratRes.data || [];
+
+    const byId = {};
+    sessions.forEach(function(s){ byId[s.id]=s; });
+
+    let capText = captures.map(function(c){
+      const s = byId[c.session_id];
+      const title = s ? s.title : "Unknown session";
+      return "Session: "+title+(s&&s.host_name?" (host: "+s.host_name+")":"")+"\n" +
+        (c.insights ? "Key insights: "+c.insights+"\n" : "") +
+        (c.resources ? "Useful tools/resources: "+c.resources+"\n" : "") +
+        (c.open_questions ? "Open questions: "+c.open_questions+"\n" : "") +
+        (c.collaborations ? "Potential collaborations: "+c.collaborations+"\n" : "");
+    }).join("\n");
+
+    let refText = reflections.map(function(r){
+      return (r.useful_idea ? "Useful idea/technique: "+r.useful_idea+"\n" : "") +
+        (r.connection_to_pursue ? "Connection to pursue: "+r.connection_to_pursue+"\n" : "") +
+        (r.need_to_carry_forward ? "Need to carry forward: "+r.need_to_carry_forward+"\n" : "");
+    }).join("\n");
+
+    const ratingsBySession = {};
+    ratings.forEach(function(r){
+      if(!ratingsBySession[r.session_id]) ratingsBySession[r.session_id]=[];
+      ratingsBySession[r.session_id].push(r.rating);
+    });
+    let ratingText = Object.keys(ratingsBySession).map(function(sid){
+      const s = byId[sid];
+      const arr = ratingsBySession[sid];
+      const avg = (arr.reduce(function(a,b){return a+b;},0)/arr.length).toFixed(1);
+      return (s?s.title:"Unknown session")+": average "+avg+" out of 5 ("+arr.length+" rating(s))";
+    }).join("\n");
+
+    if(!capText && !refText){
+      statusEl.className="status err";
+      statusEl.textContent="No host captures or participant reflections have been submitted yet.";
+      btn.disabled=false;
+      return;
+    }
+
+    statusEl.textContent="Synthesizing with Claude...";
+
+    const system = "You are supporting the closing harvest of a live, in-person Open-Space Learning and Collaboration Exchange " +
+      "for the Carter Center STAR Strategy Summit, run by Root Change. Participants chose from 21-24 concurrent peer-led " +
+      "sessions across three rounds. Your job is to synthesize everything captured so a facilitator can display it on a " +
+      "projector screen to around 100 people as the closing harvest, in the 20 minutes before the summit moves on. " +
+      "Write in clear, grounded, spoken-friendly prose for a civic and philanthropic leadership audience. " +
+      "Do not use em dashes or en dashes. Spell out 'and' rather than using an ampersand. " +
+      "Only synthesize what is actually in the data below. Do not invent session names, people, or outcomes that are not present. " +
+      "The session helpfulness ratings are internal facilitator data, never shown to participants or hosts elsewhere in this tool. " +
+      "Use them only to privately judge which themes to emphasize. Never print a specific number, average, star count, or rating count " +
+      "in your output, and never say a named session scored well or poorly. If you reference what resonated, frame it only in terms of " +
+      "themes and content, not scores. " +
+      "Use short section headers formatted as ## followed by the heading.";
+
+    const user =
+      "SESSION HOST CAPTURES:\n" + (capText || "None submitted.") + "\n\n" +
+      "PARTICIPANT REFLECTIONS:\n" + (refText || "None submitted.") + "\n\n" +
+      "SESSION HELPFULNESS RATINGS (1-5 scale, internal only, do not quote numbers in your output):\n" + (ratingText || "None submitted.") + "\n\n" +
+      "Produce the closing harvest in this structure:\n\n" +
+      "## What Surfaced Across the Exchange\n" +
+      "2-3 short paragraphs naming the strongest recurring themes and useful ideas across sessions, grounded in the actual captures above.\n\n" +
+      "## Collaborations to Pursue\n" +
+      "A short list of the most concrete, named collaboration opportunities that surfaced.\n\n" +
+      "## Open Questions to Carry Forward\n" +
+      "A short list of the genuine open questions or support needs raised.\n\n" +
+      "## What Participants Found Most Helpful\n" +
+      "One or two sentences on which themes or kinds of sessions seemed to resonate most, based on the reflections and the internal ratings signal, " +
+      "written only in qualitative terms. Do not name specific scores, averages, or which named session rated highest or lowest.";
+
+    const text = await callClaude(system, user, 2800);
+    const { error: updErr } = await client.from("open_space_state").update({
+      harvest_summary: text,
+      harvest_generated_at: new Date().toISOString()
+    }).eq("id",1);
+    if(updErr) throw updErr;
+    facStateCache.harvest_summary = text;
+    facStateCache.harvest_generated_at = new Date().toISOString();
+    preview.innerHTML = mdToHtml(text);
+    statusEl.className="status ok"; statusEl.textContent="Synthesis generated and published to the projector and participant views.";
+  }catch(err){
+    statusEl.className="status err"; statusEl.textContent="Failed: "+err.message;
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+/* ============================================================
+   PROJECTOR VIEW (big screen, per-round, realtime)
+   ============================================================ */
+let projChannel = null;
+let projPollTimer = null;
+let projPhaseKey = "pre";
+
+async function renderProjector(){
+  document.getElementById("app").innerHTML =
+    '<a href="#/" class="proj-exit" title="Back to the main app">&larr; Exit</a>' +
+    '<div class="proj-phasebar">' +
+      '<button id="proj-prev-btn" onclick="projChangePhase(-1)" title="Previous phase">&lsaquo;</button>' +
+      '<span id="proj-phase-label">...</span>' +
+      '<button id="proj-next-btn" onclick="projChangePhase(1)" title="Next phase">&rsaquo;</button>' +
+    '</div>' +
+    '<div class="proj-wrap" id="proj-root"><p style="font-size:22px;color:#9aa4b2">Loading...</p></div>';
+  await projRefresh();
+  const client = initDb();
+  if(client && !projChannel){
+    projChannel = client.channel("open-space-projector")
+      .on("postgres_changes", {event:"*",schema:"public",table:"open_space_state"}, projRefresh)
+      .on("postgres_changes", {event:"*",schema:"public",table:"open_space_sessions"}, projRefresh)
+      .subscribe();
+  }
+  if(!projPollTimer) projPollTimer = setInterval(projRefresh, 15000);
+}
+
+async function projChangePhase(delta){
+  const idx = phaseIndex(projPhaseKey);
+  let newIdx = idx + delta;
+  if(newIdx < 0) newIdx = 0;
+  if(newIdx > PHASES.length - 1) newIdx = PHASES.length - 1;
+  if(newIdx === idx) return;
+  const newKey = PHASES[newIdx].key;
+  const client = initDb();
+  if(!client) return;
+  const prevBtn = document.getElementById("proj-prev-btn");
+  const nextBtn = document.getElementById("proj-next-btn");
+  if(prevBtn) prevBtn.disabled = true;
+  if(nextBtn) nextBtn.disabled = true;
+  const { error } = await client.from("open_space_state").update({ phase: newKey }).eq("id",1);
+  if(error){ alert("Could not change phase: "+error.message); }
+  projRefresh();
+}
+
+async function projRefresh(){
+  const client = initDb();
+  const root = document.getElementById("proj-root");
+  if(!client){
+    if(root) root.innerHTML = '<div class="proj-empty">Connecting...</div>';
+    setTimeout(projRefresh, 1000);
+    return;
+  }
+  const { data: stateData } = await client.from("open_space_state").select("*").eq("id",1).single();
+  const phase = stateData ? stateData.phase : "pre";
+  const info = phaseInfo(phase);
+  projPhaseKey = phase;
+  const curIdx = phaseIndex(phase);
+  const labelEl = document.getElementById("proj-phase-label");
+  if(labelEl) labelEl.textContent = info.label;
+  const prevBtn = document.getElementById("proj-prev-btn");
+  const nextBtn = document.getElementById("proj-next-btn");
+  if(prevBtn) prevBtn.disabled = (curIdx <= 0);
+  if(nextBtn) nextBtn.disabled = (curIdx >= PHASES.length - 1);
+  if(!root) return;
+
+  if(phase === "pre"){
+    root.innerHTML =
+      '<div class="proj-welcome">' +
+        '<div class="proj-badge">Open-Space Learning &amp; Collaboration Exchange</div>' +
+        '<h1>Welcome</h1>' +
+        '<p>Three rounds of concurrent sessions. Choose what\'s most relevant to you, and feel free to move between sessions at any time.</p>' +
+      '</div>';
+    return;
+  }
+
+  if(phase === "harvest"){
+    const summary = stateData && stateData.harvest_summary;
+    root.innerHTML =
+      '<div class="proj-header"><div class="proj-title">Closing Harvest</div><div class="proj-badge">Open-Space Exchange</div></div>' +
+      '<div class="proj-harvest">' + (summary ? mdToHtml(summary) : '<p style="color:#9aa4b2;font-size:22px">The facilitator hasn\'t generated the closing harvest synthesis yet.</p>') + '</div>';
+    return;
+  }
+
+  const { data: sessions } = await client.from("open_space_sessions").select("*").eq("status","confirmed").eq("round", info.round).order("location",{ascending:true});
+  const list = sessions || [];
+
+  let header = '<div class="proj-header"><div class="proj-title">'+esc(info.round ? "Round "+info.round : info.label)+'</div><div class="proj-badge">Open-Space Exchange</div></div>';
+  let breakNote = (phase==="break") ? '<div class="proj-break-note">On break &mdash; here\'s what\'s coming up in Round 3</div>' : '';
+
+  if(!list.length){
+    root.innerHTML = header + breakNote + '<div class="proj-empty">No confirmed sessions for this round yet.</div>';
+    return;
+  }
+
+  let grid = '<div class="proj-grid">';
+  list.forEach(function(s){
+    grid += '<div class="proj-session">' +
+      (s.location ? '<div class="loc">'+esc(s.location)+'</div>' : '') +
+      '<h3>'+esc(s.title)+'</h3>' +
+      (s.host_name ? '<div class="host">'+esc(s.host_name)+(s.host_org?' &middot; '+esc(s.host_org):'')+'</div>' : '') +
+    '</div>';
+  });
+  grid += '</div>';
+  root.innerHTML = header + breakNote + grid;
+}
+
+/* ============================================================
+   PHONE VIEW (participant companion)
+   ============================================================ */
+let phoneChannel = null;
+let phonePollTimer = null;
+let phoneMyRatings = {};
+let phoneOpenRating = {};
+
+async function renderPhone(){
+  document.getElementById("app").innerHTML = topbar("phone") + '<div class="wrap" id="phone-root"><p class="sub">Loading...</p></div>';
+  try{ phoneMyRatings = JSON.parse(localStorage.getItem("os_ratings")||"{}"); }catch(e){ phoneMyRatings = {}; }
+  await phoneRefresh();
+  const client = initDb();
+  if(client && !phoneChannel){
+    phoneChannel = client.channel("open-space-phone")
+      .on("postgres_changes", {event:"*",schema:"public",table:"open_space_state"}, phoneRefresh)
+      .on("postgres_changes", {event:"*",schema:"public",table:"open_space_sessions"}, phoneRefresh)
+      .subscribe();
+  }
+  if(!phonePollTimer) phonePollTimer = setInterval(phoneRefresh, 15000);
+}
+
+async function phoneRefresh(){
+  const client = initDb();
+  const root = document.getElementById("phone-root");
+  if(!client){
+    if(root) root.innerHTML = '<p class="sub">Connecting...</p>';
+    setTimeout(phoneRefresh, 1000);
+    return;
+  }
+  if(!root) return;
+  const { data: stateData } = await client.from("open_space_state").select("*").eq("id",1).single();
+  const phase = stateData ? stateData.phase : "pre";
+  const info = phaseInfo(phase);
+
+  if(phase === "pre"){
+    root.innerHTML = '<h1>Welcome</h1><p class="sub">Sessions will appear here once Round 1 opens. Hold tight.</p>';
+    return;
+  }
+  if(phase === "harvest"){
+    const summary = stateData && stateData.harvest_summary;
+    root.innerHTML = '<h1>Closing Harvest</h1>' + (summary ? '<div class="card">'+mdToHtml(summary)+'</div>' : '<p class="sub">The closing synthesis isn\'t ready yet.</p>') +
+      '<h2>Share a reflection</h2><div class="card">' +
+      '<label>One useful idea or technique you discovered</label><textarea id="ref_idea"></textarea>' +
+      '<label>A connection or collaboration you\'d like to pursue</label><textarea id="ref_conn"></textarea>' +
+      '<label>A learning or support need to carry forward</label><textarea id="ref_need"></textarea>' +
+      '<div style="margin-top:10px"><button class="btn" id="ref_btn" onclick="phoneSubmitReflection()">Submit reflection</button></div>' +
+      '<div class="status" id="ref_status"></div></div>';
+    return;
+  }
+
+  const breakNote = (phase==="break") ? '<p class="sub" style="color:var(--gold-dark);font-weight:600">On break. Here\'s a preview of Round 3.</p>' : '';
+  const { data: sessions } = await client.from("open_space_sessions").select("*").eq("status","confirmed").eq("round", info.round).order("location",{ascending:true});
+  const list = sessions || [];
+  let html = '<h1>'+esc(info.round ? "Round "+info.round : info.label)+'</h1>' +
+    '<p class="sub" style="margin-top:-6px">Where to go for this round.</p>' +
+    breakNote;
+  if(!list.length){
+    html += '<p class="sub">No confirmed sessions for this round yet.</p>';
+  } else {
+    list.forEach(function(s){
+      const myRating = phoneMyRatings[s.id] || 0;
+      let footer;
+      if(phoneOpenRating[s.id]){
+        let stars = '<p class="rate-prompt">How helpful was this session?</p><div class="rate-row">';
+        for(let i=1;i<=5;i++){
+          stars += '<button class="rate-btn" onclick="phoneRate(\''+s.id+'\','+i+')">'+i+'</button>';
+        }
+        stars += '</div>';
+        footer = stars;
+      } else if(myRating){
+        footer = '<p class="rate-done">Thanks, your rating was submitted &#10003; <a href="javascript:void(0)" onclick="phoneToggleRating(\''+s.id+'\')">change</a></p>';
+      } else {
+        footer = '<a href="javascript:void(0)" class="rate-link" onclick="phoneToggleRating(\''+s.id+'\')">Already attended? Rate this session &rsaquo;</a>';
+      }
+      html += '<div class="phone-sess">' +
+        (s.location ? '<div class="loc">'+esc(s.location)+'</div>' : '') +
+        '<h3>'+esc(s.title)+'</h3>' +
+        (s.host_name ? '<div class="host">'+esc(s.host_name)+(s.host_org?' &middot; '+esc(s.host_org):'')+'</div>' : '') +
+        (s.description ? '<p style="font-size:13.5px;margin:8px 0 0;color:#444">'+esc(s.description)+'</p>' : '') +
+        footer +
+      '</div>';
+    });
+  }
+  root.innerHTML = html;
+}
+
+function phoneToggleRating(sessionId){
+  phoneOpenRating[sessionId] = !phoneOpenRating[sessionId];
+  phoneRefresh();
+}
+
+async function phoneRate(sessionId, rating){
+  const client = initDb();
+  phoneMyRatings[sessionId] = rating;
+  phoneOpenRating[sessionId] = false;
+  try{ localStorage.setItem("os_ratings", JSON.stringify(phoneMyRatings)); }catch(e){}
+  phoneRefresh();
+  try{
+    await client.from("open_space_ratings").insert({ session_id: sessionId, rating: rating });
+  }catch(e){ /* best-effort; UI already reflects the tap */ }
+}
+
+async function phoneSubmitReflection(){
+  const btn = document.getElementById("ref_btn");
+  const statusEl = document.getElementById("ref_status");
+  const idea = document.getElementById("ref_idea").value.trim();
+  const conn = document.getElementById("ref_conn").value.trim();
+  const need = document.getElementById("ref_need").value.trim();
+  if(!idea && !conn && !need){ statusEl.className="status err"; statusEl.textContent="Fill in at least one field."; return; }
+  btn.disabled = true;
+  const client = initDb();
+  try{
+    const { error } = await client.from("open_space_reflections").insert({
+      useful_idea: idea || null, connection_to_pursue: conn || null, need_to_carry_forward: need || null
+    });
+    if(error) throw error;
+    statusEl.className="status ok"; statusEl.textContent="Thank you — your reflection was submitted.";
+    document.getElementById("ref_idea").value="";
+    document.getElementById("ref_conn").value="";
+    document.getElementById("ref_need").value="";
+  }catch(err){
+    statusEl.className="status err"; statusEl.textContent="Submission failed: "+err.message;
+  }finally{ btn.disabled=false; }
+}
+
+/* ============================================================
+   HOST CAPTURE
+   ============================================================ */
+let hostSessionsCache = [];
+
+async function renderHost(){
+  document.getElementById("app").innerHTML = topbar("host") + '<div class="wrap" id="host-root"><p class="sub">Loading sessions...</p></div>';
+  const client = initDb();
+  if(!client){
+    setTimeout(renderHost, 1000);
+    return;
+  }
+  const { data } = await client.from("open_space_sessions").select("*").eq("status","confirmed").order("round",{ascending:true});
+  hostSessionsCache = data || [];
+  const root = document.getElementById("host-root");
+  let options = '<option value="">Select your session...</option>';
+  hostSessionsCache.forEach(function(s){
+    options += '<option value="'+s.id+'">Round '+(s.round||"?")+' &mdash; '+esc(s.title)+(s.host_name?' ('+esc(s.host_name)+')':'')+'</option>';
+  });
+  root.innerHTML =
+    '<h1>Host Capture</h1>' +
+    '<p class="sub">Pick your session and jot down what came out of it, right after your round ends.</p>' +
+    '<div class="card">' +
+      '<label>Which session did you host?</label><select id="h_session">'+options+'</select>' +
+      '<label>Key insights or lessons</label><textarea id="h_insights"></textarea>' +
+      '<label>Useful tools, practices, or resources</label><textarea id="h_resources"></textarea>' +
+      '<label>Questions needing further exploration</label><textarea id="h_questions"></textarea>' +
+      '<label>Potential collaborations and follow-up opportunities</label><textarea id="h_collab"></textarea>' +
+      '<div style="margin-top:12px"><button class="btn" id="h_submit" onclick="hostSubmitCapture()">Submit capture</button></div>' +
+      '<div class="status" id="h_status"></div>' +
+    '</div>';
+}
+
+async function hostSubmitCapture(){
+  const sid = document.getElementById("h_session").value;
+  const statusEl = document.getElementById("h_status");
+  const btn = document.getElementById("h_submit");
+  if(!sid){ statusEl.className="status err"; statusEl.textContent="Please select your session."; return; }
+  btn.disabled = true;
+  const client = initDb();
+  try{
+    const payload = {
+      session_id: sid,
+      insights: document.getElementById("h_insights").value.trim() || null,
+      resources: document.getElementById("h_resources").value.trim() || null,
+      open_questions: document.getElementById("h_questions").value.trim() || null,
+      collaborations: document.getElementById("h_collab").value.trim() || null
+    };
+    const { error } = await client.from("open_space_captures").insert(payload);
+    if(error) throw error;
+    statusEl.className="status ok"; statusEl.textContent="Capture submitted. Thank you!";
+    ["h_insights","h_resources","h_questions","h_collab"].forEach(function(id){ document.getElementById(id).value=""; });
+  }catch(err){
+    statusEl.className="status err"; statusEl.textContent="Submission failed: "+err.message;
+  }finally{ btn.disabled=false; }
+}
+</script>
+</body>
+</html>
