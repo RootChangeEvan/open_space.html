@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRN Learning Summit</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --ink:#1a1f24; --muted:#6b7280; --line:#e2e5e9; --bg:#ffffff; --panel:#f7f8fa;
+    --gold:#b7893f; --gold-dark:#8f6a2d; --green:#2f6b4f; --red:#a3312a; --blue:#2a5d8f;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  a{color:var(--blue)}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 20px 60px}
+  .wrap.wide{max-width:1100px}
+  h1{font-size:25px;margin:0 0 6px}
+  h2{font-size:18px;margin:26px 0 10px}
+  h3{font-size:15px;margin:0 0 6px}
+  p.sub{color:var(--muted);margin:0 0 18px;font-size:14.5px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+  label{display:block;font-size:13px;font-weight:600;color:#3a3f46;margin:14px 0 5px}
+  label:first-child{margin-top:0}
+  input[type=text],input[type=number],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14.5px;font-family:inherit;background:#fff;color:var(--ink)}
+  textarea{resize:vertical;min-height:70px}
+  .btn{display:inline-block;padding:10px 18px;border-radius:8px;border:none;background:var(--gold);color:#fff;font-size:14.5px;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--gold-dark)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.small{padding:6px 12px;font-size:13px}
+  .status{font-size:13px;margin-top:8px;min-height:18px}
+  .status.ok{color:var(--green)}
+  .status.err{color:var(--red)}
+  .hint{font-size:12.5px;color:var(--muted);margin:2px 0 6px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+  .pill.preliminary{background:#fff3da;color:#8a5a00}
+  .pill.under_review{background:#dde7f5;color:var(--blue)}
+  .pill.endorsed{background:#e3f1e9;color:var(--green)}
+  .pill.own{background:#e3f1e9;color:var(--green)}
+  .pill.other_states{background:#dde7f5;color:var(--blue)}
+  .pill.summit{background:#fff3da;color:#8a5a00}
+  nav.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
+  nav.topbar a{font-size:13px;color:var(--muted);text-decoration:none}
+  nav.topbar a:hover{color:var(--ink)}
+  nav.topbar .links{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .gate{max-width:360px;margin:80px auto;text-align:center}
+  .tab-bar{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+  .tab-btn{padding:9px 14px;background:none;border:none;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;font-family:inherit}
+  .tab-btn.active{color:var(--gold-dark);border-bottom-color:var(--gold)}
+  table.data-table{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.data-table th,table.data-table td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.data-table th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+  .feed-item{border-bottom:1px solid var(--line);padding:10px 0;font-size:13.5px}
+  .feed-item:last-child{border-bottom:none}
+  .feed-item .meta{color:var(--muted);font-size:12px;margin-bottom:3px}
+  .phase-track{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .phase-btn{flex:1;min-width:150px;padding:12px 8px;text-align:center;border-radius:8px;border:2px solid var(--line);background:#fff;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);font-family:inherit}
+  .phase-btn.current{border-color:var(--gold);background:#fff8ec;color:var(--gold-dark)}
+  .phase-btn.past{color:var(--green);border-color:#d6e9df}
+  .block-select{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .block-select button{flex:1;min-width:90px;padding:10px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;font-size:13.5px;font-family:inherit;color:var(--ink)}
+  .block-select button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .prep-box{background:#f3f6fb;border:1px solid #d7e2f0;border-radius:8px;padding:14px;margin-bottom:16px;font-size:13.5px}
+  .prep-box h3{color:var(--blue);margin-bottom:8px}
+  .state-bar{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+  .state-bar select{max-width:280px}
+  .day-title{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-dark);margin:26px 0 4px}
+  .day-sub{color:var(--muted);font-size:13.5px;margin:0 0 10px}
+  .landing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .mode-card{display:block;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;text-decoration:none;color:var(--ink);transition:box-shadow .15s}
+  a.mode-card:hover{box-shadow:0 2px 10px rgba(0,0,0,.07)}
+  .mode-card h3{color:var(--gold-dark);font-size:15.5px;margin-bottom:4px}
+  .mode-card p{color:var(--muted);font-size:13.5px;margin:0}
+  .mode-card.disabled{opacity:.55}
+  .mode-card.disabled h3{color:var(--muted)}
+  .mode-card.now{border-color:var(--gold);background:#fff8ec}
+  .now-tag{display:inline-block;background:var(--gold);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;margin-bottom:6px}
+  .now-banner{display:block;background:#fff8ec;border:1px solid #f0d4b8;border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;font-size:14px;color:#5a4428;text-decoration:none}
+  .now-banner strong{color:var(--gold-dark)}
+  .role-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 16px}
+  .role-card{background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+  .role-card h3{margin:0 0 3px;color:var(--gold-dark)}
+  .role-card p{margin:0;font-size:13px;color:var(--muted)}
+  .opt-card{display:block;background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;cursor:pointer}
+  .opt-card.selected{border-color:var(--gold);background:#fff8ec}
+  .opt-card input{margin-right:8px}
+  .opt-card .opt-title{font-weight:700;font-size:14.5px}
+  .opt-card .opt-lead{font-size:13.5px;margin:4px 0 6px}
+  .opt-card dl{margin:0;font-size:12.5px;color:var(--muted)}
+  .opt-card dt{font-weight:700;color:#3a3f46;display:inline}
+  .opt-card dd{display:inline;margin:0}
+  .opt-card dd::after{content:"";display:block;margin-bottom:3px}
+  .scale-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:-4px;margin-bottom:6px}
+  details.prompts{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0 12px;font-size:13.5px}
+  details.prompts summary{cursor:pointer;font-weight:600;color:var(--gold-dark)}
+  details.prompts ol{margin:8px 0 2px;padding-left:20px}
+  details.prompts li{margin-bottom:5px}
+  .suggest{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+  .suggest .s-title{font-weight:700;margin-bottom:3px}
+  .suggest .s-src{font-size:12px;color:var(--muted);margin:4px 0 8px}
+  .item-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const SUPABASE_URL = "https://pfrqejmgfrnzlubyfutj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_X1-miWgIMt3gDgyCwuSCqQ_jCWW94ix";
+const EDGE_FUNCTION_URL = SUPABASE_URL + "/functions/v1/synthesize";
+const FACILITATOR_PW = "rc_admin_2026";
+
+// Address of the live Open-Space Exchange app (full https:// address).
+const BLOCK3_URL = "https://rootchangeevan.github.io/open_space.html/";
+
+const CANONICAL_STATES = ["Arizona","Florida","Georgia","Michigan","Montana","Nevada","New Mexico","North Carolina","Pennsylvania","Wisconsin","Faith Forward Democracy"];
+const PROGRAM_GROUP = "Program group (Democracy Program, no DRN counterpart)";
+
+// asset_inventories hygiene
+const ASSET_STATE_ALIASES = { "NC":"North Carolina", "Goergia":"Georgia" };
+const ASSET_NON_STATE_VALUES = ["Root Change","DC"];
+function resolveAssetState(raw){
+  if(!raw) return null;
+  const t = raw.trim();
+  if(ASSET_NON_STATE_VALUES.indexOf(t) > -1) return null;
+  return ASSET_STATE_ALIASES[t] || t;
+}
+
+const ROLES = {
+  educator:  { label:"Educator",  text:"Building understanding, sharing trusted information, and strengthening public knowledge." },
+  activator: { label:"Activator", text:"Engaging members and partners in meaningful participation and collective action." },
+  connector: { label:"Connector", text:"Building relationships across organizations, communities, institutions, and political divides." }
+};
+
+const MEMBER_INVOLVEMENT = {
+  leadership_led: {
+    label:"Leadership drafts, members respond",
+    lead:"State leadership develops an initial roadmap and then seeks feedback from members.",
+    how:"A small leadership group drafts the priorities. The draft is shared with members, who comment, and leadership revises.",
+    fits:"You need a draft quickly, or leadership already has a clear direction.",
+    tradeoff:"Fastest, but members see the plan after the main choices are made."
+  },
+  working_group: {
+    label:"Member working group co-develops",
+    lead:"A representative group of members helps develop and refine the roadmap.",
+    how:"Leadership convenes a working group that reflects your regions, sectors and perspectives. The group meets, shapes the priorities, and reports back to the wider membership.",
+    fits:"You want real member ownership without a lengthy process.",
+    tradeoff:"Balanced, but it depends on recruiting a group that truly represents the network."
+  },
+  broad_membership: {
+    label:"Broad membership shapes priorities",
+    lead:"The wider DRN membership takes part in shaping priorities and next steps.",
+    how:"Open input through listening sessions, surveys or member meetings. Priorities come from what members raise, and leadership synthesizes and confirms.",
+    fits:"Buy-in across the whole network matters most, and you have time to gather it.",
+    tradeoff:"Most inclusive, but slowest and needs the most facilitation."
+  }
+};
+
+/* Sessions, named as in the participant agenda. Activity numbers follow the
+   facilitator program design (Version 3). Times are intentionally omitted. */
+const SESSIONS = [
+  { key:"connect", day:1, title:"Welcome and Making Connections", nav:null, route:null,
+    blurb:"Meet colleagues from across states and programs and make new connections as we begin our time together.",
+    activities:[{key:"warmup", label:"Interactive Warm-Up"}] },
+  { key:"stock", day:1, title:"Taking Stock: Lessons from the Midterms and the Road Ahead", nav:"Taking Stock", route:"taking-stock",
+    blurb:"What did we learn from the election cycle? How well did our preparations serve us, and what remains untested? Compare experiences across states and programs.",
+    activities:[
+      {key:"1.1", label:"1.1 Opening Reflections"},
+      {key:"1.2", label:"1.2 State-Based Reflections"},
+      {key:"1.3", label:"1.3 Cross-Perspective Conversations"},
+      {key:"1.4", label:"1.4 Plenary Synthesis"},
+      {key:"1.5", label:"1.5 Closing and Transition"} ] },
+  { key:"local", day:1, title:"Building Locally Led and Sustainable Networks", nav:"Locally Led Networks", route:"locally-led",
+    blurb:"What does greater local ownership look like in practice? Hear from colleagues in Wisconsin, North Carolina, Montana and Georgia about their choices and challenges.",
+    activities:[
+      {key:"2.1", label:"2.1 Introduction and Framing"},
+      {key:"2.2", label:"2.2 State Experiences"},
+      {key:"2.3", label:"2.3 Facilitated Conversation"},
+      {key:"2.4", label:"2.4 Table Discussions"},
+      {key:"2.5", label:"2.5 Audience Discussion and Key Takeaways"} ] },
+  { key:"openspace", day:1, title:"Learning from One Another: An Open-Space Exchange", nav:"Open-Space Exchange", route:null, external:true,
+    blurb:"Tap into the expertise of colleagues from across states and programs. Choose from two rounds of participant-led sessions.",
+    activities:[
+      {key:"3.1", label:"3.1 Welcome and Marketplace Instructions"},
+      {key:"3.2", label:"3.2 Round 1"},
+      {key:"3.3", label:"3.3 Round 2"},
+      {key:"3.4", label:"3.4 Closing Harvest and Cross-Program Collaboration"} ] },
+  { key:"welcomeback", day:2, title:"Welcome Back: Reflections from Day 1", nav:null, route:"welcome-back",
+    blurb:"Revisit key insights from the first day and consider how they can inform the work ahead.",
+    activities:[{key:"welcome", label:"Welcome Back"}] },
+  { key:"next", day:2, title:"Shaping Our Next Steps: DRN Priorities, Roles, and Opportunities", nav:"Shaping Our Next Steps", route:"next-steps",
+    blurb:"Work with your state team to explore your DRN's current and emerging roles, identify strategic priorities for 2027 and beyond, and develop an initial roadmap.",
+    activities:[
+      {key:"4.1", label:"4.1 Welcome and Platform Orientation"},
+      {key:"4.2", label:"4.2 Our DRN Roles and Strategic Profile"},
+      {key:"4.3a", label:"4.3 Shape Our Next Steps, Part 1"},
+      {key:"4.3b", label:"4.3 Shape Our Next Steps, Part 2"},
+      {key:"4.4", label:"4.4 Cross-State Peer Feedback"},
+      {key:"4.5", label:"4.5 Morning Wrap-Up"} ] },
+  { key:"roadmaps", day:2, title:"Developing Our DRN Roadmaps", nav:"Developing Our Roadmaps", route:"roadmaps",
+    blurb:"Return to your state team to refine priorities, identify practical next steps and consider how to involve your broader membership.",
+    activities:[
+      {key:"4.6a", label:"4.6 Orientation"},
+      {key:"4.6b", label:"4.6 State Working Sessions"} ] },
+  { key:"closing", day:2, title:"Connections, Commitments, and Celebration", nav:"Commitments", route:"closing",
+    blurb:"Reflect on what we have learned, reconnect with colleagues and share commitments and possibilities to carry forward.",
+    activities:[
+      {key:"5.1", label:"5.1 Opening Reflections"},
+      {key:"5.2", label:"5.2 Connection Conversations"},
+      {key:"5.3", label:"5.3 Collective Reflections and Commitments"},
+      {key:"5.4", label:"5.4 Celebration and Farewell"} ] }
+];
+function sessionByKey(k){ return SESSIONS.find(function(s){ return s.key===k; }); }
+function sessionHref(s){ return s.external ? BLOCK3_URL : (s.route ? "#/"+s.route : null); }
+
+let db = null;
+function initDb(){
+  if(!window.supabase || !window.supabase.createClient){ return null; }
+  if(!db) db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  return db;
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function esc(s){
+  if(s===null||s===undefined) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function mdToHtml(md){
+  if(!md) return "";
+  const lines = md.split("\n"); let html = ""; let inList = false;
+  function inl(t){ t = esc(t); t = t.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>"); t = t.replace(/\*(.+?)\*/g,"<em>$1</em>"); return t; }
+  lines.forEach(function(raw){
+    const line = raw.trim();
+    if(!line){ if(inList){ html+="</ul>"; inList=false; } return; }
+    let m;
+    if((m=line.match(/^#{1,3} (.+)$/))){ if(inList){html+="</ul>";inList=false;} html+="<h3>"+inl(m[1])+"</h3>"; return; }
+    if((m=line.match(/^[-*] (.+)$/))){ if(!inList){html+="<ul>";inList=true;} html+="<li>"+inl(m[1])+"</li>"; return; }
+    if(inList){html+="</ul>";inList=false;}
+    html += "<p>"+inl(line)+"</p>";
+  });
+  if(inList) html+="</ul>";
+  return html;
+}
+async function callClaude(system, userText, maxTokens){
+  const res = await fetch(EDGE_FUNCTION_URL,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
+    body: JSON.stringify({system:system, user:userText, max_tokens: maxTokens||2500})
+  });
+  if(!res.ok){ const t = await res.text(); throw new Error("Synthesis error ("+res.status+"): "+t); }
+  const data = await res.json();
+  if(typeof data.text === "string") return data.text;
+  if(data.content && data.content[0] && data.content[0].text) return data.content[0].text;
+  throw new Error("Unexpected response from synthesis function.");
+}
+function stateOptions(selected, withProgramGroup, placeholder){
+  let h = '<option value="">'+esc(placeholder||"Select your state...")+'</option>';
+  CANONICAL_STATES.forEach(function(s){ h += '<option value="'+esc(s)+'"'+(s===selected?' selected':'')+'>'+esc(s)+'</option>'; });
+  if(withProgramGroup) h += '<option value="'+esc(PROGRAM_GROUP)+'"'+(selected===PROGRAM_GROUP?' selected':'')+'>'+esc(PROGRAM_GROUP)+'</option>';
+  return h;
+}
+function getSelectedState(){ try{ return sessionStorage.getItem("summit_selected_state") || ""; }catch(e){ return ""; } }
+function setSelectedState(s){ try{ sessionStorage.setItem("summit_selected_state", s); }catch(e){} }
+function fmtTime(ts){
+  if(!ts) return "";
+  try{ return new Date(ts).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); }catch(e){ return ""; }
+}
+function feedList(rows, renderItem){
+  if(!rows || !rows.length) return '<p style="color:var(--muted);font-size:13px">Nothing here yet.</p>';
+  return rows.map(renderItem).join("");
+}
+function val(id){ const e = document.getElementById(id); return e ? e.value.trim() : ""; }
+function setVal(id, v){ const e = document.getElementById(id); if(e) e.value = v || ""; }
+function status(id, cls, msg){ const e = document.getElementById(id); if(e){ e.className = "status "+(cls||""); e.textContent = msg; } }
+function ta(id, label, hint, minH){
+  return '<label>'+label+'</label>' + (hint?'<p class="hint">'+hint+'</p>':'') +
+    '<textarea id="'+id+'"'+(minH?' style="min-height:'+minH+'px"':'')+'></textarea>';
+}
+function promptsBox(title, items){
+  return '<details class="prompts"><summary>'+esc(title)+'</summary><ol>' + items.map(function(i){ return '<li>'+esc(i)+'</li>'; }).join("") + '</ol></details>';
+}
+function tabBar(tabs, current, fn){
+  return '<div class="tab-bar">' + tabs.map(function(t){
+    return '<button class="tab-btn'+(t[0]===current?' active':'')+'" onclick="'+fn+'(\''+t[0]+'\')">'+t[1]+'</button>';
+  }).join("") + '</div>';
+}
+async function saveRow(table, row, statusId, okMsg, afterFn, clearIds){
+  const client = initDb();
+  if(!client){ status(statusId,"err","Not connected yet, try again."); return false; }
+  status(statusId,"","Saving...");
+  try{
+    const { error } = await client.from(table).insert(row);
+    if(error) throw error;
+    (clearIds||[]).forEach(function(id){ setVal(id,""); });
+    status(statusId,"ok",okMsg||"Saved.");
+    if(afterFn) afterFn();
+    return true;
+  }catch(e){ status(statusId,"err","Failed: "+e.message); return false; }
+}
+async function loadFeed(elId, table, render, opts){
+  const client = initDb(); const el = document.getElementById(elId);
+  if(!client || !el) return;
+  opts = opts || {};
+  try{
+    let q = client.from(table).select("*");
+    Object.keys(opts.eq||{}).forEach(function(k){ q = q.eq(k, opts.eq[k]); });
+    q = q.order(opts.order || "created_at", {ascending:false});
+    const { data, error } = await q;
+    if(error) throw error;
+    el.innerHTML = feedList(data, render);
+  }catch(e){ el.innerHTML = '<p class="status err">Could not load: '+esc(e.message)+'</p>'; }
+}
+function safeId(s){ return s.replace(/[^a-zA-Z0-9]/g,"_"); }
+
+/* ============================================================
+   LIVE PHASE ("happening now")
+   ============================================================ */
+async function loadPhase(){
+  const client = initDb();
+  if(!client) return null;
+  try{
+    const { data } = await client.from("summit_phase").select("*").eq("id",1).maybeSingle();
+    return data || null;
+  }catch(e){ return null; }
+}
+function nowBannerHtml(ph){
+  if(!ph) return "";
+  const s = sessionByKey(ph.current_block);
+  if(!s) return "";
+  const a = s.activities.find(function(x){ return x.key===ph.current_stage; });
+  const href = sessionHref(s);
+  const inner = '<strong>Happening now:</strong> ' + esc(s.title) + (a ? ' &middot; ' + esc(a.label) : '');
+  return href ? '<a class="now-banner" href="'+esc(href)+'">'+inner+' &rsaquo;</a>' : '<div class="now-banner">'+inner+'</div>';
+}
+async function refreshBanner(){
+  const el = document.getElementById("now-banner");
+  const cards = document.querySelectorAll("[data-session-card]");
+  if(!el && !cards.length) return;
+  const ph = await loadPhase();
+  if(el) el.innerHTML = nowBannerHtml(ph);
+  cards.forEach(function(c){
+    const isNow = ph && c.getAttribute("data-session-card")===ph.current_block;
+    c.classList.toggle("now", !!isNow);
+    const tag = c.querySelector(".now-tag");
+    if(tag) tag.style.display = isNow ? "inline-block" : "none";
+  });
+}
+let bannerTimer = null;
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+const routes = {
+  "": renderLanding,
+  "taking-stock": renderStock,
+  "locally-led": renderLocal,
+  "welcome-back": renderWelcomeBack,
+  "next-steps": renderNext,
+  "roadmaps": renderRoadmaps,
+  "closing": renderClosing,
+  "facilitator": renderFacilitatorEntry,
+  "block1": renderStock, "block2": renderLocal, "block4": renderNext
+};
+function router(){
+  const hash = (location.hash||"").replace(/^#\/?/,"");
+  const path = hash.split("?")[0];
+  (routes[path] || renderLanding)();
+  if(bannerTimer) clearInterval(bannerTimer);
+  refreshBanner();
+  bannerTimer = setInterval(refreshBanner, 15000);
+}
+window.addEventListener("hashchange", router);
+window.addEventListener("DOMContentLoaded", function(){
+  if(!window.supabase){ setTimeout(router, 400); } else { router(); }
+});
+
+let facAuthed = false;
+try{ facAuthed = sessionStorage.getItem("summit_fac_auth") === "1"; }catch(e){}
+function renderFacilitatorEntry(){ if(facAuthed) renderFacilitatorApp(); else renderFacilitatorGate(); }
+
+function topbar(current){
+  let h = '<nav class="topbar"><div style="font-weight:700;font-size:14px"><a href="#/" style="color:var(--ink)">DRN Learning Summit</a></div><div class="links">';
+  SESSIONS.forEach(function(s){
+    if(!s.nav) return;
+    const href = sessionHref(s);
+    h += '<a href="'+esc(href)+'"'+(current===s.key?' style="color:var(--ink);font-weight:700"':'')+'>'+esc(s.nav)+'</a>';
+  });
+  h += '<a href="#/facilitator"'+(current==="facilitator"?' style="color:var(--ink);font-weight:700"':'')+'>Facilitator</a>';
+  h += '</div></nav>';
+  return h;
+}
+function shell(current, title, sub, inner){
+  return topbar(current) + '<div class="wrap wide"><div id="now-banner"></div><h1>'+esc(title)+'</h1>' +
+    (sub ? '<p class="sub">'+sub+'</p>' : '') + inner + '</div>';
+}
+function stateBar(fn){
+  return '<div class="state-bar"><label style="margin:0">Your state:</label>' +
+    '<select id="state-select" onchange="'+fn+'(this.value)">'+stateOptions(getSelectedState(), false)+'</select></div>';
+}
+
+/* ============================================================
+   LANDING
+   ============================================================ */
+function sessionCard(s){
+  const href = sessionHref(s);
+  const inner = '<span class="now-tag" style="display:none">Happening now</span><h3>'+esc(s.title)+'</h3><p>'+esc(s.blurb)+'</p>';
+  return href ? '<a class="mode-card" data-session-card="'+s.key+'" href="'+esc(href)+'">'+inner+'</a>'
+              : '<div class="mode-card" data-session-card="'+s.key+'" style="cursor:default">'+inner+'</div>';
+}
+function renderLanding(){
+  const day1 = SESSIONS.filter(function(s){ return s.day===1; }).map(sessionCard).join("");
+  const day2 = SESSIONS.filter(function(s){ return s.day===2; }).map(sessionCard).join("");
+  document.getElementById("app").innerHTML = topbar("") +
+    '<div class="wrap"><div id="now-banner"></div>' +
+      '<h1>DRN Learning Summit</h1>' +
+      '<p class="sub">Colleagues from the Conflict Resolution Program\'s Democracy Resilience Networks and the Democracy Program come together to reflect on the election cycle, learn from one another, and plan the work ahead.</p>' +
+      '<div class="day-title">Day 1</div><p class="day-sub">Learning Across States and Programs</p>' +
+      '<div class="landing-grid">'+day1+'</div>' +
+      '<div class="day-title">Day 2</div><p class="day-sub">From Learning to Action</p>' +
+      '<div class="landing-grid">'+day2+
+        '<div class="mode-card disabled"><h3>Relationship Network (Pando)</h3><p>Coming soon. Will link to the Pando relationship-mapping tool.</p></div>' +
+      '</div>' +
+    '</div>';
+}
+
+/* ============================================================
+   TAKING STOCK
+   ============================================================ */
+let stockTab = "reflections";
+function renderStock(){
+  document.getElementById("app").innerHTML = shell("stock", "Taking Stock: Lessons from the Midterms and the Road Ahead",
+    "Reflect on the 2026 election cycle, what preparation revealed about readiness, and how conditions are changing.",
+    tabBar([["reflections","State-Based Reflections"],["cross","Cross-Perspective Conversations"],["findings","Plenary Findings"]], stockTab, "stockSetTab") +
+    '<div id="tab-content"></div>');
+  if(stockTab==="reflections") stockReflections();
+  else if(stockTab==="cross") stockCross();
+  else showSynthesis("taking_stock","Plenary findings","Root Change shares the most consequential findings here once they are ready.");
+}
+function stockSetTab(t){ stockTab = t; renderStock(); }
+
+function stockReflections(){
+  document.getElementById("tab-content").innerHTML =
+    '<div class="card"><h3>State-based reflections</h3>' +
+      '<p class="hint">Reflect in your state group. Democracy Program participants without a DRN counterpart can choose the program group. Each group identifies three or four concrete lessons, observations, or outstanding questions.</p>' +
+      promptsBox("Discussion questions", [
+        "What stood out most from the election cycle in your state, including pre- and post-election narratives, community concerns, tensions, and the civic environment?",
+        "How well did your preparation and activities serve you? What worked, fell short, or remained untested?",
+        "What did you learn about relationships and networks? Which connections proved valuable, and where were the gaps?",
+        "What has changed since the election? What emerging developments or uncertainties matter most?",
+        "What opportunities might exist to advance recommendations from 2026 (or previous) observation reports in 2027?",
+        "What skills, knowledge, or support would have positioned observer network members at each level to execute their roles more effectively?"
+      ]) +
+      '<label>State or group</label><select id="sr-state">'+stateOptions(getSelectedState(), true, "Select your state or group...")+'</select>' +
+      ta("sr-lessons","Three or four concrete lessons or observations","What do you most want others to know?",110) +
+      ta("sr-changes","What has changed since the election?","Emerging developments or uncertainties that matter most.") +
+      ta("sr-questions","Outstanding questions","Questions your group wants to carry forward.") +
+      '<div style="margin-top:12px"><button class="btn" onclick="stockSaveReflection()">Submit</button></div><div class="status" id="sr-status"></div>' +
+    '</div><h2>Reflections shared so far</h2><div class="card" id="sr-feed">Loading...</div>';
+  loadFeed("sr-feed","summit_b1_state_capture",function(r){
+    return '<div class="feed-item"><div class="meta">'+esc(r.state)+' &middot; '+fmtTime(r.submitted_at)+'</div>' +
+      (r.lessons?'<strong>Lessons:</strong> '+esc(r.lessons)+'<br>':'') +
+      (r.changes_since_election?'<strong>What has changed:</strong> '+esc(r.changes_since_election)+'<br>':'') +
+      (r.outstanding_questions?'<strong>Outstanding questions:</strong> '+esc(r.outstanding_questions):'') + '</div>';
+  },{order:"submitted_at"});
+}
+function stockSaveReflection(){
+  const state = val("sr-state"), lessons = val("sr-lessons");
+  if(!state){ status("sr-status","err","Please choose your state or group."); return; }
+  if(!lessons){ status("sr-status","err","Please add at least one lesson or observation."); return; }
+  setSelectedState(state);
+  saveRow("summit_b1_state_capture",{state:state, lessons:lessons, changes_since_election:val("sr-changes")||null, outstanding_questions:val("sr-questions")||null},
+    "sr-status","Submitted. Another group can add its own.", function(){ stockReflections(); }, ["sr-lessons","sr-changes","sr-questions"]);
+}
+
+function stockCross(){
+  document.getElementById("tab-content").innerHTML =
+    '<div class="card"><h3>Cross-perspective conversations</h3>' +
+      '<p class="hint">Groups regroup across states, experiences, and programs, and compare reflections without assigning partisan or ideological labels. Every group submits its own entry.</p>' +
+      promptsBox("Discussion questions", [
+        "What patterns emerge across different experiences? What lessons are shared, and where do perspectives differ?",
+        "What might explain these differences, including local conditions, relationships, or approaches?",
+        "What did we learn about effective democracy resilience, including capacities and relationships that were tested or remained untested?",
+        "What assumptions or questions should we revisit as the environment evolves?"
+      ]) +
+      '<label>Table or group name (optional)</label><input type="text" id="cp-table" placeholder="e.g. Table 4, or leave blank to stay anonymous">' +
+      ta("cp-shared","Two shared lessons","What did the group agree on?") +
+      ta("cp-diff","One significant difference or open question","Where did experiences or perspectives genuinely differ?") +
+      ta("cp-impl","One broader implication","What does this mean for our work going forward?") +
+      '<div style="margin-top:12px"><button class="btn" onclick="stockSaveCross()">Submit</button></div><div class="status" id="cp-status"></div>' +
+    '</div><h2>What groups have shared so far</h2><div class="card" id="cp-feed">Loading...</div>';
+  loadFeed("cp-feed","summit_b1_mixed_rounds",function(r){
+    return '<div class="feed-item"><div class="meta">'+esc(r.table_label||"Group")+' &middot; '+fmtTime(r.submitted_at)+'</div>' +
+      (r.shared_observations?'<strong>Shared lessons:</strong> '+esc(r.shared_observations)+'<br>':'') +
+      (r.key_difference?'<strong>Difference or open question:</strong> '+esc(r.key_difference)+'<br>':'') +
+      (r.implications?'<strong>Implication:</strong> '+esc(r.implications):'') + '</div>';
+  },{order:"submitted_at"});
+}
+function stockSaveCross(){
+  if(!val("cp-shared") && !val("cp-diff") && !val("cp-impl")){ status("cp-status","err","Please fill in at least one field."); return; }
+  saveRow("summit_b1_mixed_rounds",{table_label:val("cp-table")||null, shared_observations:val("cp-shared")||null, key_difference:val("cp-diff")||null, implications:val("cp-impl")||null},
+    "cp-status","Submitted. The next group can add its own.", function(){ stockCross(); }, ["cp-table","cp-shared","cp-diff","cp-impl"]);
+}
+
+async function showSynthesis(key, title, emptyMsg){
+  const el = document.getElementById("tab-content");
+  el.innerHTML = '<div class="card" id="syn-box">Loading...</div>';
+  const client = initDb();
+  if(!client) return;
+  try{
+    const { data, error } = await client.from("summit_synthesis").select("*").eq("key", key).maybeSingle();
+    if(error) throw error;
+    const box = document.getElementById("syn-box");
+    if(!data || !data.body){ box.innerHTML = '<h3>'+esc(title)+'</h3><p style="color:var(--muted)">'+esc(emptyMsg)+'</p>'; }
+    else { box.innerHTML = '<h3>'+esc(title)+'</h3>' + mdToHtml(data.body); }
+  }catch(e){ document.getElementById("syn-box").innerHTML = '<p class="status err">Could not load: '+esc(e.message)+'</p>'; }
+}
+
+/* ============================================================
+   BUILDING LOCALLY LED AND SUSTAINABLE NETWORKS
+   ============================================================ */
+let localTab = "experiences";
+function renderLocal(){
+  document.getElementById("app").innerHTML = shell("local", "Building Locally Led and Sustainable Networks",
+    "How are DRNs evolving toward greater local ownership and sustainability? Experiences from Wisconsin, North Carolina, Montana and Georgia.",
+    tabBar([["experiences","State Experiences"],["takeaways","Table Takeaways"],["findings","Key Takeaways"]], localTab, "localSetTab") +
+    '<div id="tab-content"></div>');
+  if(localTab==="experiences") localExperiences();
+  else if(localTab==="takeaways") localTakeaways();
+  else showSynthesis("localization","Key takeaways","Key takeaways from the session appear here once they are ready.");
+}
+function localSetTab(t){ localTab = t; renderLocal(); }
+
+function localExperiences(){
+  document.getElementById("tab-content").innerHTML =
+    '<div class="card"><h3>State experiences</h3>' +
+      '<p class="hint">One entry per state, captured as each state shares. Each state addresses the same three questions.</p>' +
+      '<label>State</label><select id="le-state">'+stateOptions("")+'</select>' +
+      ta("le-motivation","What motivated your approach to localization?","",80) +
+      ta("le-changes","What important organizational changes have you made?","",80) +
+      ta("le-lesson","What has been your biggest lesson or challenge so far?","",80) +
+      '<div style="margin-top:12px"><button class="btn" onclick="localSaveExperience()">Save</button></div><div class="status" id="le-status"></div>' +
+    '</div><h2>Captured so far</h2><div class="card" id="le-feed">Loading...</div>';
+  loadFeed("le-feed","summit_localization_notes",function(r){
+    return '<div class="feed-item"><div class="meta">'+esc(r.state||"")+' &middot; '+fmtTime(r.created_at)+'</div>' +
+      (r.motivation?'<strong>Motivation:</strong> '+esc(r.motivation)+'<br>':'') +
+      (r.org_changes?'<strong>Organizational changes:</strong> '+esc(r.org_changes)+'<br>':'') +
+      (r.biggest_lesson?'<strong>Biggest lesson or challenge:</strong> '+esc(r.biggest_lesson):'') + '</div>';
+  },{eq:{kind:"state_experience"}});
+}
+function localSaveExperience(){
+  const state = val("le-state");
+  if(!state){ status("le-status","err","Please choose the state."); return; }
+  if(!val("le-motivation") && !val("le-changes") && !val("le-lesson")){ status("le-status","err","Please fill in at least one answer."); return; }
+  saveRow("summit_localization_notes",{kind:"state_experience", state:state, motivation:val("le-motivation")||null, org_changes:val("le-changes")||null, biggest_lesson:val("le-lesson")||null},
+    "le-status","Saved.", function(){ localExperiences(); }, ["le-motivation","le-changes","le-lesson"]);
+}
+
+function localTakeaways(){
+  document.getElementById("tab-content").innerHTML =
+    '<div class="card"><h3>Table takeaways and audience discussion</h3>' +
+      promptsBox("Table discussion questions", [
+        "What lessons or approaches from these experiences are most relevant to our own work?",
+        "What opportunities, tensions, or questions should we explore further as state networks become more locally led?"
+      ]) +
+      '<label>Type</label><select id="lt-kind"><option value="table_takeaway">Table takeaway (2.4)</option><option value="plenary">Audience discussion (2.5)</option></select>' +
+      '<label>Table or group name (optional)</label><input type="text" id="lt-table" placeholder="e.g. Table 3, or leave blank">' +
+      ta("lt-takeaway","One key takeaway or question","What should come into the plenary?",90) +
+      '<div style="margin-top:12px"><button class="btn" onclick="localSaveTakeaway()">Submit</button></div><div class="status" id="lt-status"></div>' +
+    '</div><h2>Shared so far</h2><div class="card" id="lt-feed">Loading...</div>';
+  const client = initDb();
+  if(!client) return;
+  client.from("summit_localization_notes").select("*").in("kind",["table_takeaway","plenary"]).order("created_at",{ascending:false}).then(function(res){
+    const el = document.getElementById("lt-feed"); if(!el) return;
+    if(res.error){ el.innerHTML = '<p class="status err">Could not load: '+esc(res.error.message)+'</p>'; return; }
+    el.innerHTML = feedList(res.data,function(r){
+      return '<div class="feed-item"><div class="meta">'+(r.kind==="plenary"?"Audience discussion":esc(r.table_label||"Table"))+' &middot; '+fmtTime(r.created_at)+'</div>'+esc(r.takeaway||"")+'</div>';
+    });
+  });
+}
+function localSaveTakeaway(){
+  if(!val("lt-takeaway")){ status("lt-status","err","Please add a takeaway or question."); return; }
+  saveRow("summit_localization_notes",{kind:val("lt-kind"), table_label:val("lt-table")||null, takeaway:val("lt-takeaway")},
+    "lt-status","Submitted.", function(){ localTakeaways(); }, ["lt-takeaway","lt-table"]);
+}
+
+/* ============================================================
+   WELCOME BACK
+   ============================================================ */
+function renderWelcomeBack(){
+  document.getElementById("app").innerHTML = shell("welcomeback","Welcome Back: Reflections from Day 1",
+    "Revisit key insights from the first day and consider how they can inform the work ahead.",
+    '<div id="tab-content"></div><p style="margin-top:14px"><a class="btn" href="#/next-steps" style="text-decoration:none">Go to Shaping Our Next Steps</a></p>');
+  showSynthesis("day1_highlights","Highlights from Day 1","Highlights from Day 1 appear here once Root Change has prepared them.");
+}
+
+/* ============================================================
+   SHAPING OUR NEXT STEPS
+   ============================================================ */
+let nextTab = "profile";
+function renderNext(){
+  const st = getSelectedState();
+  document.getElementById("app").innerHTML = shell("next","Shaping Our Next Steps: DRN Priorities, Roles, and Opportunities",
+    "Each state team clarifies its roles, sets an emerging direction, and drafts priorities for a Working DRN Roadmap.",
+    stateBar("nextChangeState") +
+    tabBar([["profile","Our DRN Roles and Strategic Profile"],["shape","Shape Our Next Steps"],["feedback","Cross-State Peer Feedback"]], nextTab, "nextSetTab") +
+    '<div id="tab-content"></div>');
+  if(!st){ document.getElementById("tab-content").innerHTML = '<div class="card"><p>Choose your state above to get started.</p></div>'; return; }
+  if(nextTab==="profile") nextProfile(st);
+  else if(nextTab==="shape") renderWorkspace(st,"shape");
+  else nextFeedback(st);
+}
+function nextSetTab(t){ nextTab = t; renderNext(); }
+function nextChangeState(s){ setSelectedState(s); renderNext(); }
+
+let involvementVal = null, locPriorityVal = null;
+function involvementCards(selected){
+  return Object.keys(MEMBER_INVOLVEMENT).map(function(k){
+    const o = MEMBER_INVOLVEMENT[k];
+    return '<label class="opt-card'+(selected===k?' selected':'')+'" style="margin-top:0">' +
+      '<span class="opt-title"><input type="radio" name="involvement" value="'+k+'"'+(selected===k?' checked':'')+' onchange="setInvolvement(\''+k+'\')">'+esc(o.label)+'</span>' +
+      '<div class="opt-lead">'+esc(o.lead)+'</div>' +
+      '<dl><dt>What it looks like: </dt><dd>'+esc(o.how)+'</dd><dt>Works well when: </dt><dd>'+esc(o.fits)+'</dd><dt>Trade-off: </dt><dd>'+esc(o.tradeoff)+'</dd></dl></label>';
+  }).join("");
+}
+function setInvolvement(k){ involvementVal = k; const b = document.getElementById("involvement-options"); if(b) b.innerHTML = involvementCards(k); }
+function setLocPriority(n){
+  locPriorityVal = n;
+  document.querySelectorAll("#loc-priority button").forEach(function(btn){
+    const on = parseInt(btn.dataset.n,10)===n;
+    btn.style.background = on ? "var(--ink)" : "#fff"; btn.style.color = on ? "#fff" : "var(--ink)"; btn.style.borderColor = on ? "var(--ink)" : "var(--line)";
+  });
+}
+async function nextProfile(state){
+  involvementVal = null; locPriorityVal = null;
+  document.getElementById("tab-content").innerHTML =
+    '<div class="role-strip">' + Object.keys(ROLES).map(function(k){ return '<div class="role-card"><h3>'+ROLES[k].label+'</h3><p>'+ROLES[k].text+'</p></div>'; }).join("") + '</div>' +
+    '<div class="card"><h3>Our DRN roles and strategic profile: '+esc(state)+'</h3>' +
+      '<p class="hint">Educator, activator, and connector are starting points. Teams can name additional roles that reflect their work. These choices are provisional and can be revisited.</p>' +
+      ta("sp-current","1. What roles does our DRN currently play, and where are we making the greatest contribution?","",90) +
+      ta("sp-strengthen","2. Which roles or capabilities should we strengthen as we look ahead?","",90) +
+      ta("sp-additional","Additional roles we play (optional)","For example counselor, healer, or others that reflect your work.") +
+      '<label>3. How important is greater local ownership and sustainability to our future direction?</label>' +
+      '<p class="hint">Localization means local ownership, leadership, governance, organizational independence, and long-term sustainability. This shows the priority you want to give it, not how your network is doing today.</p>' +
+      '<div class="block-select" id="loc-priority" style="max-width:340px">'+[1,2,3,4,5].map(function(n){ return '<button data-n="'+n+'" onclick="setLocPriority('+n+')">'+n+'</button>'; }).join("")+'</div>' +
+      '<div class="scale-labels" style="max-width:340px"><span>1 = Lower priority</span><span>5 = Top priority</span></div>' +
+      ta("sp-locnotes","Notes on localization (optional)","") +
+      '<label>How could DRN members take part in developing and reviewing our roadmap?</label>' +
+      '<p class="hint">Choose the approach you want to use. It shapes how you plan consultation, review, and decisions after the summit.</p>' +
+      '<div id="involvement-options">'+involvementCards(null)+'</div>' +
+      '<div style="margin-top:12px"><button class="btn" onclick="nextSaveProfile(\''+esc(state)+'\')">Save strategic profile</button></div><div class="status" id="sp-status"></div>' +
+    '</div>';
+  const client = initDb(); if(!client) return;
+  try{
+    const { data } = await client.from("summit_strategic_profile").select("*").eq("state", state).maybeSingle();
+    if(data){
+      setVal("sp-current",data.roles_current); setVal("sp-strengthen",data.roles_strengthen); setVal("sp-additional",data.additional_roles); setVal("sp-locnotes",data.localization_notes);
+      if(data.localization_priority) setLocPriority(data.localization_priority);
+      if(data.member_involvement) setInvolvement(data.member_involvement);
+    }
+  }catch(e){}
+}
+async function nextSaveProfile(state){
+  const client = initDb();
+  if(!client){ status("sp-status","err","Not connected yet, try again."); return; }
+  if(!involvementVal){ status("sp-status","err","Please choose how members could take part."); return; }
+  status("sp-status","","Saving...");
+  try{
+    const { error } = await client.from("summit_strategic_profile").upsert({
+      state:state, roles_current:val("sp-current")||null, roles_strengthen:val("sp-strengthen")||null, additional_roles:val("sp-additional")||null,
+      localization_priority:locPriorityVal||null, localization_notes:val("sp-locnotes")||null, member_involvement:involvementVal, updated_at:new Date().toISOString()
+    },{onConflict:"state"});
+    if(error) throw error;
+    status("sp-status","ok","Saved.");
+  }catch(e){ status("sp-status","err","Failed: "+e.message); }
+}
+
+async function nextFeedback(state){
+  const others = CANONICAL_STATES.filter(function(s){ return s!==state; });
+  document.getElementById("tab-content").innerHTML =
+    '<div class="card"><h3>Peer feedback from '+esc(state)+'</h3>' +
+      '<p class="hint">Each team briefly shares its emerging roadmap, receives feedback, and explores mutual learning with a paired state.</p>' +
+      promptsBox("Discussion questions", ["What stands out as particularly promising in the other state's roadmap?","What questions or suggestions could help strengthen its priorities and proposed actions?","Where might the two states learn from or support one another?"]) +
+      '<label>Feedback for which state?</label><select id="pf-to"><option value="">Choose a state...</option>'+others.map(function(s){ return '<option>'+esc(s)+'</option>'; }).join("")+'</select>' +
+      ta("pf-promising","What stands out as promising?","") +
+      ta("pf-suggest","Questions or suggestions to strengthen priorities and actions","") +
+      ta("pf-learn","Where might the two states learn from or support one another?","") +
+      '<div style="margin-top:12px"><button class="btn" onclick="nextSaveFeedback(\''+esc(state)+'\')">Submit feedback</button></div><div class="status" id="pf-status"></div>' +
+    '</div><div class="card"><h3>Feedback we received</h3><div id="pf-received">Loading...</div></div><div class="card"><h3>Feedback we gave</h3><div id="pf-given">Loading...</div></div>';
+  loadFeed("pf-received","summit_peer_feedback",feedbackItem,{eq:{receiving_state:state}});
+  loadFeed("pf-given","summit_peer_feedback",feedbackItem,{eq:{giving_state:state}});
+}
+function feedbackItem(r){
+  return '<div class="feed-item"><div class="meta">'+esc(r.giving_state)+' &rarr; '+esc(r.receiving_state)+' &middot; '+fmtTime(r.created_at)+'</div>' +
+    (r.promising?'<strong>Promising:</strong> '+esc(r.promising)+'<br>':'') + (r.suggestions?'<strong>Suggestions:</strong> '+esc(r.suggestions)+'<br>':'') + (r.learn_together?'<strong>Learn together:</strong> '+esc(r.learn_together):'') + '</div>';
+}
+function nextSaveFeedback(state){
+  const to = val("pf-to");
+  if(!to){ status("pf-status","err","Please choose which state the feedback is for."); return; }
+  if(!val("pf-promising") && !val("pf-suggest") && !val("pf-learn")){ status("pf-status","err","Please add some feedback."); return; }
+  saveRow("summit_peer_feedback",{giving_state:state, receiving_state:to, promising:val("pf-promising")||null, suggestions:val("pf-suggest")||null, learn_together:val("pf-learn")||null},
+    "pf-status","Submitted.", function(){ nextFeedback(state); }, ["pf-promising","pf-suggest","pf-learn"]);
+}
+
+/* ---------- Shared roadmap workspace (used by both Day 2 sessions) ---------- */
+const ITEM_BASE = [
+  ["priority_title","Priority","input"],
+  ["objective","What are we trying to accomplish?"],
+  ["approach","What approaches or activities could help us succeed?"],
+  ["relationships_resources","What relationships, capabilities, or resources will we need?"],
+  ["initial_actions","What initial steps could we take in the next 60 to 90 days?"],
+  ["measurement","How would we recognize meaningful progress?"]
+];
+const ITEM_REFINE = [
+  ["milestones","Milestones and check points (quarterly, biannual, and so on)"],
+  ["open_questions","Unresolved questions"]
+];
+function itemFieldHtml(prefix, f){
+  if(f[2]==="input") return '<label>'+f[1]+'</label><input type="text" id="'+prefix+f[0]+'">';
+  return ta(prefix+f[0], f[1], "");
+}
+function itemCard(r, mode){
+  const fields = ITEM_BASE.concat(mode==="refine" ? ITEM_REFINE : []);
+  const p = "it-"+r.id+"-";
+  return '<div class="item-card" id="card-'+r.id+'">' +
+    fields.map(function(f){ return itemFieldHtml(p,f); }).join("") +
+    (mode==="refine" ? '<label>Status</label><select id="'+p+'status">'+["preliminary","under_review","endorsed"].map(function(s){ return '<option value="'+s+'"'+(s===r.status?' selected':'')+'>'+s.replace("_"," ")+'</option>'; }).join("")+'</select>' +
+      '<p class="hint">Preliminary: an idea from the summit. Under review: being discussed with members. Endorsed: reviewed and endorsed more broadly.</p>' : '') +
+    '<div style="margin-top:10px"><button class="btn small" onclick="saveItem(\''+r.id+'\',\''+mode+'\')">Save changes</button></div><div class="status" id="'+p+'msg"></div></div>';
+}
+function fillItem(r, mode){
+  const p = "it-"+r.id+"-";
+  ITEM_BASE.concat(mode==="refine" ? ITEM_REFINE : []).forEach(function(f){ setVal(p+f[0], r[f[0]]); });
+}
+async function saveItem(id, mode){
+  const client = initDb(); const p = "it-"+id+"-"; const msg = p+"msg";
+  if(!client){ status(msg,"err","Not connected yet, try again."); return; }
+  const title = val(p+"priority_title");
+  if(!title){ status(msg,"err","The priority needs a name."); return; }
+  const payload = { updated_at:new Date().toISOString() };
+  ITEM_BASE.concat(mode==="refine" ? ITEM_REFINE : []).forEach(function(f){ payload[f[0]] = val(p+f[0]) || null; });
+  payload.priority_title = title;
+  if(mode==="refine"){ const s = document.getElementById(p+"status"); if(s) payload.status = s.value; }
+  status(msg,"","Saving...");
+  try{ const { error } = await client.from("summit_roadmap_items").update(payload).eq("id", id); if(error) throw error; status(msg,"ok","Saved."); }
+  catch(e){ status(msg,"err","Failed: "+e.message); }
+}
+async function addItem(state, mode){
+  const title = val("new-priority_title");
+  if(!title){ status("new-msg","err","Please name the priority."); return; }
+  const row = { state:state };
+  ITEM_BASE.forEach(function(f){ row[f[0]] = val("new-"+f[0]) || null; });
+  row.priority_title = title;
+  const ok = await saveRow("summit_roadmap_items", row, "new-msg", "Added.", null, []);
+  if(ok) renderWorkspace(state, mode);
+}
+async function saveDirection(state){
+  const client = initDb();
+  if(!client){ status("dir-msg","err","Not connected yet, try again."); return; }
+  const payload = { state:state, updated_at:new Date().toISOString() };
+  [["dir-2027","aspiration_2027"],["dir-2028","progress_2028"],["dir-long","longer_term"],["dir-engage","member_engagement_plan"]].forEach(function(p){
+    if(document.getElementById(p[0])) payload[p[1]] = val(p[0]) || null;
+  });
+  status("dir-msg","","Saving...");
+  try{ const { error } = await client.from("summit_state_direction").upsert(payload,{onConflict:"state"}); if(error) throw error; status("dir-msg","ok","Saved."); }
+  catch(e){ status("dir-msg","err","Failed: "+e.message); }
+}
+
+async function renderWorkspace(state, mode){
+  const el = document.getElementById("tab-content");
+  const dirCard = '<div class="card"><h3>'+(mode==="shape"?"Step 1. Clarify our strategic direction":"Strategic direction")+'</h3>' +
+    ta("dir-2027","What do we hope our DRN will accomplish by the end of 2027?","") +
+    ta("dir-2028","What would meaningful progress look like in 2028?","") +
+    ta("dir-long","What longer-term aspirations should guide our development?","") +
+    (mode==="refine" ? ta("dir-engage","Our plan for broader member engagement","How will we involve members in reviewing and refining this roadmap? Who, when, and how.",100) : '') +
+    '<div style="margin-top:10px"><button class="btn small" onclick="saveDirection(\''+esc(state)+'\')">Save</button></div><div class="status" id="dir-msg"></div></div>';
+  const engage = '<div class="card"><h3>Step 3. Plan for broader member engagement</h3>' +
+    ta("dir-engage","How will we engage our broader membership in reviewing and refining this roadmap?","Who, when, and how.",100) +
+    '<div style="margin-top:10px"><button class="btn small" onclick="saveDirection(\''+esc(state)+'\')">Save</button></div></div>';
+  const newForm = '<div class="card"><h3>Add a priority</h3>' +
+    ITEM_BASE.map(function(f){ return itemFieldHtml("new-",f); }).join("") +
+    '<div style="margin-top:10px"><button class="btn" onclick="addItem(\''+esc(state)+'\',\''+mode+'\')">Add to roadmap</button></div><div class="status" id="new-msg"></div></div>';
+
+  if(mode==="shape"){
+    el.innerHTML =
+      '<div class="prep-box" id="ws-prep">Loading summit learning...</div>' +
+      '<div class="card" id="ws-suggest"><h3>Suggestions from the platform</h3><div id="ws-suggest-list">Loading...</div></div>' +
+      dirCard +
+      '<div class="card"><h3>Step 2. Identify emerging priorities and actions</h3><p class="hint">Identify two or three strategic priorities.</p><div id="ws-items">Loading...</div></div>' +
+      newForm + engage;
+  } else {
+    el.innerHTML =
+      '<div class="prep-box" id="ws-prep">Loading summit learning...</div>' +
+      '<div class="card"><h3>Our roadmap priorities</h3><div id="ws-items">Loading...</div></div>' + newForm + dirCard +
+      '<div class="card"><h3>Peer feedback we received</h3><div id="ws-peer">Loading...</div></div>' +
+      '<div class="card"><h3>All states at a glance</h3><div id="ws-glance">Loading...</div></div>';
+  }
+  wsLoad(state, mode);
+}
+async function wsLoad(state, mode){
+  const client = initDb(); if(!client) return;
+  try{
+    const prep = await client.from("summit_state_prep").select("*").eq("state", state).maybeSingle();
+    const d = prep.data;
+    const summary = d && (d.live_synthesis_summary || d.advance_prep_summary);
+    const pe = document.getElementById("ws-prep");
+    if(pe) pe.innerHTML = '<h3>Summit learning to consider</h3>' + (summary ?
+      '<p style="color:var(--muted);font-size:12px">'+(d.live_synthesis_summary?"Updated during the summit":"Prepared in advance of the summit")+'</p>'+mdToHtml(summary) :
+      '<p>No prepared summary yet for '+esc(state)+'. A facilitator can generate one from Facilitator Tools, or work from the discussions so far.</p>');
+  }catch(e){}
+  try{
+    const items = await client.from("summit_roadmap_items").select("*").eq("state", state).order("created_at",{ascending:true});
+    if(items.error) throw items.error;
+    const box = document.getElementById("ws-items");
+    if(box){
+      if(!items.data.length) box.innerHTML = '<p style="color:var(--muted);font-size:13px">No priorities yet. Add your first one below.</p>';
+      else { box.innerHTML = items.data.map(function(r){ return itemCard(r, mode); }).join(""); items.data.forEach(function(r){ fillItem(r, mode); }); }
+    }
+  }catch(e){ const box = document.getElementById("ws-items"); if(box) box.innerHTML = '<p class="status err">Could not load: '+esc(e.message)+'</p>'; }
+  try{
+    const dir = await client.from("summit_state_direction").select("*").eq("state", state).maybeSingle();
+    if(dir.data){ setVal("dir-2027",dir.data.aspiration_2027); setVal("dir-2028",dir.data.progress_2028); setVal("dir-long",dir.data.longer_term); setVal("dir-engage",dir.data.member_engagement_plan); }
+  }catch(e){}
+  if(mode==="shape") loadSuggestions(state);
+  if(mode==="refine"){
+    loadFeed("ws-peer","summit_peer_feedback",feedbackItem,{eq:{receiving_state:state}});
+    try{
+      const all = await client.from("summit_roadmap_items").select("state,priority_title,status").order("created_at",{ascending:true});
+      const g = document.getElementById("ws-glance");
+      if(g && !all.error){
+        const by = {}; all.data.forEach(function(r){ (by[r.state] = by[r.state]||[]).push(r); });
+        g.innerHTML = '<table class="data-table"><thead><tr><th>State</th><th>Roadmap priorities</th></tr></thead><tbody>' +
+          CANONICAL_STATES.map(function(s){
+            const list = by[s]||[];
+            return '<tr><td><strong>'+esc(s)+'</strong></td><td>'+(list.length ? list.map(function(i){ return esc(i.priority_title)+' <span class="pill '+esc(i.status)+'">'+esc(String(i.status).replace("_"," "))+'</span>'; }).join("<br>") : '<span style="color:var(--muted)">None yet</span>')+'</td></tr>';
+          }).join("") + '</tbody></table>';
+      }
+    }catch(e){}
+  }
+}
+
+/* ---------- platform suggestions (use / dismiss, with sources) ---------- */
+const SRC_LABEL = { own:"From your state's own data and reflections", other_states:"From other state teams", summit:"From Summit sessions" };
+async function loadSuggestions(state){
+  const client = initDb(); const box = document.getElementById("ws-suggest-list");
+  if(!client || !box) return;
+  try{
+    const { data, error } = await client.from("summit_suggestions").select("*").eq("state", state).neq("status","dismissed").order("created_at",{ascending:true});
+    if(error) throw error;
+    if(!data.length){ box.innerHTML = '<p style="color:var(--muted);font-size:13px">No suggestions yet. A facilitator can generate them from Facilitator Tools.</p>'; return; }
+    window._suggestCache = {}; data.forEach(function(s){ window._suggestCache[s.id] = s; });
+    box.innerHTML = '<p class="hint">Review the source, use a suggestion as a starting point and adapt it, or dismiss it.</p>' + data.map(function(s){
+      return '<div class="suggest"><div class="s-title">'+esc(s.title)+(s.status==="used"?' <span class="pill endorsed">used</span>':'')+'</div><div>'+esc(s.idea||"")+'</div>' +
+        '<div class="s-src"><span class="pill '+esc(s.source)+'">'+esc(SRC_LABEL[s.source]||s.source)+'</span>'+(s.source_detail?' &nbsp;'+esc(s.source_detail):'')+'</div>' +
+        '<button class="btn small" onclick="useSuggestion(\''+s.id+'\',\''+esc(state)+'\')">Use as a starting point</button> ' +
+        '<button class="btn small ghost" onclick="dismissSuggestion(\''+s.id+'\',\''+esc(state)+'\')">Not for us</button></div>';
+    }).join("");
+  }catch(e){ box.innerHTML = '<p class="status err">Could not load: '+esc(e.message)+'</p>'; }
+}
+async function useSuggestion(id, state){
+  const s = window._suggestCache && window._suggestCache[id];
+  if(s){ setVal("new-priority_title", s.title); setVal("new-approach", s.idea); const f = document.getElementById("new-priority_title"); if(f) f.scrollIntoView({behavior:"smooth", block:"center"}); }
+  const client = initDb(); if(client){ try{ await client.from("summit_suggestions").update({status:"used"}).eq("id", id); }catch(e){} }
+  loadSuggestions(state);
+}
+async function dismissSuggestion(id, state){
+  const client = initDb(); if(client){ try{ await client.from("summit_suggestions").update({status:"dismissed"}).eq("id", id); }catch(e){} }
+  loadSuggestions(state);
+}
+
+/* ============================================================
+   DEVELOPING OUR DRN ROADMAPS
+   ============================================================ */
+function renderRoadmaps(){
+  const st = getSelectedState();
+  document.getElementById("app").innerHTML = shell("roadmaps","Developing Our DRN Roadmaps",
+    "Return to your state team to refine priorities, identify practical next steps, and plan how to involve your broader membership. The roadmap is a working draft for review with members after the summit.",
+    stateBar("roadmapsChangeState") + '<div id="tab-content"></div>');
+  if(!st){ document.getElementById("tab-content").innerHTML = '<div class="card"><p>Choose your state above to open your roadmap.</p></div>'; return; }
+  renderWorkspace(st,"refine");
+}
+function roadmapsChangeState(s){ setSelectedState(s); renderRoadmaps(); }
+
+/* ============================================================
+   CONNECTIONS, COMMITMENTS, AND CELEBRATION
+   ============================================================ */
+function renderClosing(){
+  document.getElementById("app").innerHTML = shell("closing","Connections, Commitments, and Celebration",
+    "Reflect on what we have learned, and share commitments and possibilities to carry forward.",
+    '<div class="card"><h3>Share a commitment</h3>' +
+      promptsBox("Reflection questions", ["What gives you greater hope or confidence after these two days?","What is one commitment you are taking back to your state or organization?","What should we continue building together across the DRNs and the Democracy Program?"]) +
+      '<label>State (optional)</label><select id="cm-state">'+stateOptions(getSelectedState(), true, "No state or individual")+'</select>' +
+      ta("cm-commit","One commitment you are taking back","",90) +
+      ta("cm-collab","An opportunity for continued collaboration (optional)","",70) +
+      '<div style="margin-top:12px"><button class="btn" onclick="closingSave()">Share</button></div><div class="status" id="cm-status"></div>' +
+    '</div><h2>Commitments shared so far</h2><div class="card" id="cm-feed">Loading...</div>');
+  loadFeed("cm-feed","summit_commitments",function(r){
+    return '<div class="feed-item"><div class="meta">'+esc(r.state||"Individual")+' &middot; '+fmtTime(r.created_at)+'</div>'+esc(r.commitment)+(r.collaboration?'<br><strong>Collaboration:</strong> '+esc(r.collaboration):'')+'</div>';
+  });
+}
+function closingSave(){
+  if(!val("cm-commit")){ status("cm-status","err","Please add a commitment."); return; }
+  saveRow("summit_commitments",{state:val("cm-state")||null, commitment:val("cm-commit"), collaboration:val("cm-collab")||null},
+    "cm-status","Thank you. Shared.", function(){ renderClosing(); }, ["cm-commit","cm-collab"]);
+}
+
+/* ============================================================
+   FACILITATOR
+   ============================================================ */
+function renderFacilitatorGate(){
+  document.getElementById("app").innerHTML = topbar("facilitator") +
+    '<div class="wrap"><div class="gate card"><h2>Facilitator Tools</h2>' +
+    '<input type="text" id="fac-pw" placeholder="Password" style="margin-bottom:10px" onkeydown="if(event.key===\'Enter\') checkFacPw()">' +
+    '<button class="btn" onclick="checkFacPw()">Enter</button><div class="status" id="fac-pw-status"></div></div></div>';
+}
+function checkFacPw(){
+  if(val("fac-pw") === FACILITATOR_PW){
+    facAuthed = true; try{ sessionStorage.setItem("summit_fac_auth","1"); }catch(e){}
+    renderFacilitatorApp();
+  } else status("fac-pw-status","err","Incorrect password.");
+}
+function facLogOut(){ facAuthed = false; try{ sessionStorage.removeItem("summit_fac_auth"); }catch(e){} location.hash = "#/"; }
+
+let facTab = "phase", facSession = "stock";
+function renderFacilitatorApp(){
+  document.getElementById("app").innerHTML = topbar("facilitator") +
+    '<div class="wrap wide"><div style="display:flex;justify-content:space-between;align-items:center"><h1>Facilitator Tools</h1><button class="btn ghost small" onclick="facLogOut()">Log out</button></div>' +
+    tabBar([["phase","Phase Control"],["synthesis","Plenary Syntheses"],["prep","Next Steps Prep"]], facTab, "facSetTab") + '<div id="fac-content">Loading...</div></div>';
+  if(facTab==="phase") facRenderPhase();
+  else if(facTab==="synthesis") facRenderSynthesis();
+  else facRenderPrep();
+}
+function facSetTab(t){ facTab = t; renderFacilitatorApp(); }
+
+async function facRenderPhase(){
+  const ph = await loadPhase();
+  if(ph && sessionByKey(ph.current_block)) facSession = ph.current_block;
+  facDrawPhase(ph);
+}
+function facDrawPhase(ph){
+  const el = document.getElementById("fac-content"); if(!el) return;
+  const s = sessionByKey(facSession);
+  const curIdx = (ph && ph.current_block===facSession) ? s.activities.findIndex(function(a){ return a.key===ph.current_stage; }) : -1;
+  el.innerHTML = '<div class="card"><p class="sub" style="margin-bottom:10px">Set what is happening now. Participants see it on the home screen and at the top of each session page. The Open-Space Exchange runs its own round control in that app.</p>' +
+    '<label>Session</label><div class="block-select">' + SESSIONS.map(function(x){
+      return '<button class="'+(x.key===facSession?"active":"")+'" onclick="facPickSession(\''+x.key+'\')">'+esc(x.title.split(":")[0])+'</button>';
+    }).join("") + '</div>' +
+    '<label>Activity in "'+esc(s.title)+'"</label><div class="phase-track">' + s.activities.map(function(a,i){
+      let cls = "phase-btn"; if(i===curIdx) cls += " current"; else if(curIdx>-1 && i<curIdx) cls += " past";
+      return '<button class="'+cls+'" onclick="facSetPhase(\''+s.key+'\',\''+a.key+'\')">'+esc(a.label)+'</button>';
+    }).join("") + '</div>' +
+    '<button class="btn ghost small" onclick="facSetPhase(\'\',\'\')">Clear (nothing running)</button>' +
+    '<div class="status" id="fac-phase-status"></div></div>';
+}
+async function facPickSession(k){ facSession = k; facDrawPhase(await loadPhase()); }
+async function facSetPhase(block, stage){
+  const client = initDb();
+  if(!client){ status("fac-phase-status","err","Not connected yet, try again."); return; }
+  status("fac-phase-status","","Updating...");
+  try{
+    const { error } = await client.from("summit_phase").upsert({id:1, current_block:block||"none", current_stage:stage||"none", updated_at:new Date().toISOString()},{onConflict:"id"});
+    if(error) throw error;
+    facDrawPhase(await loadPhase());
+    status("fac-phase-status","ok","Updated.");
+  }catch(e){ status("fac-phase-status","err","Failed: "+e.message); }
+}
+
+const SYN_DEFS = [
+  { key:"taking_stock", title:"Taking Stock: plenary findings (1.4)", hint:"Built from the state-based reflections and cross-perspective conversations." },
+  { key:"localization", title:"Locally Led Networks: key takeaways (2.5)", hint:"Built from the state experiences and table takeaways." },
+  { key:"day1_highlights", title:"Welcome Back: highlights from Day 1", hint:"Built from the two syntheses above and the Open-Space closing harvest, if one exists." }
+];
+const SYN_STYLE = "Write in clear, grounded prose that can be read aloud to a room of about 100 colleagues. Only state what the data shows, and say plainly if the data is thin. Do not use em dashes or en dashes. Spell out 'and' rather than using an ampersand. Never quote or name individuals. Do not label anyone's views with partisan or ideological categories. Format with ## section headers and short bullets where helpful.";
+async function facRenderSynthesis(){
+  const el = document.getElementById("fac-content");
+  el.innerHTML = '<div class="card"><p class="sub" style="margin:0">Generate a draft, edit it, and save. What you save appears on the participant pages.</p></div>' +
+    SYN_DEFS.map(function(d){
+      return '<div class="card"><h3>'+esc(d.title)+'</h3><p class="hint">'+esc(d.hint)+'</p>' +
+        '<textarea id="syn-'+d.key+'" style="min-height:160px"></textarea>' +
+        '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" onclick="facGenSynthesis(\''+d.key+'\')">Generate draft</button><button class="btn small ghost" onclick="facSaveSynthesis(\''+d.key+'\')">Save</button></div>' +
+        '<div class="status" id="syn-status-'+d.key+'"></div></div>';
+    }).join("");
+  const client = initDb(); if(!client) return;
+  try{
+    const { data } = await client.from("summit_synthesis").select("*");
+    (data||[]).forEach(function(r){ setVal("syn-"+r.key, r.body); });
+  }catch(e){}
+}
+async function facSaveSynthesis(key){
+  const client = initDb(); if(!client) return;
+  status("syn-status-"+key,"","Saving...");
+  try{
+    const { error } = await client.from("summit_synthesis").upsert({key:key, body:document.getElementById("syn-"+key).value, generated_at:new Date().toISOString()},{onConflict:"key"});
+    if(error) throw error; status("syn-status-"+key,"ok","Saved.");
+  }catch(e){ status("syn-status-"+key,"err","Failed: "+e.message); }
+}
+async function facGenSynthesis(key){
+  const client = initDb();
+  if(!client){ status("syn-status-"+key,"err","Not connected yet, try again."); return; }
+  status("syn-status-"+key,"","Gathering data and drafting...");
+  try{
+    let system, userText;
+    if(key==="taking_stock"){
+      const a = await client.from("summit_b1_state_capture").select("state,lessons,changes_since_election,outstanding_questions");
+      const b = await client.from("summit_b1_mixed_rounds").select("table_label,shared_observations,key_difference,implications");
+      system = "You are helping Root Change prepare the plenary synthesis for 'Taking Stock: Lessons from the Midterms and the Road Ahead' at the DRN Learning Summit. Surface the most consequential findings about preparation and effectiveness, changing environments, and the roles of relationships and trust. Emphasize understanding what was learned, not setting priorities. " + SYN_STYLE;
+      userText = "State-based reflections:\n"+JSON.stringify(a.data||[],null,1)+"\n\nCross-perspective conversations:\n"+JSON.stringify(b.data||[],null,1)+"\n\nWrite: ## What Stood Out, ## Where Experiences Differ, ## How the Environment Is Changing, ## Questions to Carry Forward";
+    } else if(key==="localization"){
+      const a = await client.from("summit_localization_notes").select("kind,state,table_label,motivation,org_changes,biggest_lesson,takeaway");
+      system = "You are helping Root Change prepare key takeaways for 'Building Locally Led and Sustainable Networks'. Draw out common lessons, differences, tradeoffs, and questions about the future relationship between locally led networks and The Carter Center. " + SYN_STYLE;
+      userText = "Captured notes:\n"+JSON.stringify(a.data||[],null,1)+"\n\nWrite: ## Common Lessons, ## Tradeoffs and Tensions, ## Questions for What Comes Next";
+    } else {
+      const a = await client.from("summit_synthesis").select("*").in("key",["taking_stock","localization"]);
+      let harvest = "(none available)";
+      try{ const o = await client.from("open_space_state").select("harvest_summary").eq("id",1).maybeSingle(); if(o.data && o.data.harvest_summary) harvest = o.data.harvest_summary; }catch(e){}
+      system = "You are helping Root Change prepare a short 'Welcome Back' reflection that opens Day 2 of the DRN Learning Summit. Highlight the key findings from Day 1 and connect them to the planning work ahead. Keep it to about two minutes of reading aloud. " + SYN_STYLE;
+      userText = "Day 1 syntheses:\n"+JSON.stringify(a.data||[],null,1)+"\n\nOpen-Space closing harvest:\n"+harvest+"\n\nWrite: ## Highlights from Day 1, ## What This Means for Today";
+    }
+    const text = await callClaude(system, userText, 1800);
+    setVal("syn-"+key, text);
+    status("syn-status-"+key,"ok","Draft ready. Edit it, then Save.");
+  }catch(e){ status("syn-status-"+key,"err","Failed: "+e.message); }
+}
+
+async function facRenderPrep(){
+  const el = document.getElementById("fac-content");
+  el.innerHTML = '<div class="card"><p class="sub" style="margin:0">For each state: an advance draft built only from state-attributed data (dashboard, asset inventories, network-wide member survey, never the last summit\'s mixed tables), a live update that adds the summit findings, and suggestions teams can use or dismiss.</p></div>' +
+    CANONICAL_STATES.map(function(state){
+      const safe = safeId(state);
+      return '<div class="card"><h3>'+esc(state)+'</h3><div id="prep-content-'+safe+'"><p style="color:var(--muted);font-size:13px">No draft yet.</p></div>' +
+        '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button class="btn small" onclick="facGenAdvance(\''+esc(state)+'\')">Generate advance draft</button>' +
+          '<button class="btn small ghost" onclick="facGenLive(\''+esc(state)+'\')">Update with summit findings</button>' +
+          '<button class="btn small ghost" onclick="facGenSuggestions(\''+esc(state)+'\')">Generate suggestions</button></div>' +
+        '<div class="status" id="prep-status-'+safe+'"></div></div>';
+    }).join("");
+  CANONICAL_STATES.forEach(facLoadPrepState);
+}
+async function facLoadPrepState(state){
+  const safe = safeId(state), client = initDb(), box = document.getElementById("prep-content-"+safe);
+  if(!client || !box) return;
+  try{
+    const { data } = await client.from("summit_state_prep").select("*").eq("state", state).maybeSingle();
+    if(!data || (!data.advance_prep_summary && !data.live_synthesis_summary)) return;
+    let h = "";
+    if(data.advance_prep_summary) h += '<p style="color:var(--muted);font-size:12px">Advance draft, '+fmtTime(data.advance_prep_generated_at)+'</p><textarea style="min-height:130px" id="prep-adv-'+safe+'">'+esc(data.advance_prep_summary)+'</textarea><div style="margin-top:6px"><button class="btn small ghost" onclick="facSavePrep(\''+esc(state)+'\',\'advance_prep_summary\',\'prep-adv-'+safe+'\')">Save edits</button></div>';
+    if(data.live_synthesis_summary) h += '<p style="color:var(--muted);font-size:12px;margin-top:12px">Updated with summit findings, '+fmtTime(data.live_synthesis_generated_at)+'</p><textarea style="min-height:130px" id="prep-live-'+safe+'">'+esc(data.live_synthesis_summary)+'</textarea><div style="margin-top:6px"><button class="btn small ghost" onclick="facSavePrep(\''+esc(state)+'\',\'live_synthesis_summary\',\'prep-live-'+safe+'\')">Save edits</button></div>';
+    box.innerHTML = h;
+  }catch(e){}
+}
+async function facSavePrep(state, field, taId){
+  const client = initDb(); if(!client) return;
+  const payload = {state:state}; payload[field] = document.getElementById(taId).value;
+  try{ await client.from("summit_state_prep").upsert(payload,{onConflict:"state"}); }catch(e){}
+}
+async function facGatherStateData(state){
+  const client = initDb(); const out = {dashboard:[], assets:[], survey:[]};
+  if(!client) return out;
+  try{ const d = await client.from("dashboard_data").select("*").eq("state", state); if(!d.error) out.dashboard = d.data||[]; }catch(e){}
+  try{ const a = await client.from("asset_inventories").select("*"); if(!a.error) out.assets = (a.data||[]).filter(function(r){ return resolveAssetState(r.state)===state; }); }catch(e){}
+  try{ const s = await client.from("member_survey_results").select("*"); if(!s.error) out.survey = s.data||[]; }catch(e){}
+  return out;
+}
+const PREP_STYLE = "Write in clear, grounded, spoken-and-read-friendly prose for state coordinators and partners. Only state what the data actually shows. If a section has no data for this state, say so plainly rather than guessing or padding. Do not use em dashes or en dashes. Spell out 'and' rather than using an ampersand. Format with ## section headers.";
+async function facGenAdvance(state){
+  const safe = safeId(state);
+  status("prep-status-"+safe,"","Gathering data and generating...");
+  try{
+    const d = await facGatherStateData(state);
+    const system = "You are preparing a short advance briefing for one DRN state team ahead of 'Shaping Our Next Steps' at the DRN Learning Summit. It gives the team a grounded starting point built only from data already on record for their state and the network, not from summit discussion, which has not happened yet. " + PREP_STYLE;
+    const userText = "State: "+state+"\n\nDashboard data for this state:\n"+JSON.stringify(d.dashboard,null,1)+"\n\nAsset inventory entries for this state:\n"+JSON.stringify(d.assets,null,1)+"\n\nNetwork-wide member survey results (not state-specific, shared context):\n"+JSON.stringify(d.survey,null,1)+"\n\nWrite:\n## What the Data Shows for "+state+"\n## Network-Wide Context\n## Questions This Raises for Planning";
+    const text = await callClaude(system, userText, 2000);
+    const client = initDb();
+    const { error } = await client.from("summit_state_prep").upsert({state:state, advance_prep_summary:text, advance_prep_generated_at:new Date().toISOString()},{onConflict:"state"});
+    if(error) throw error;
+    status("prep-status-"+safe,"ok","Generated."); facLoadPrepState(state);
+  }catch(e){ status("prep-status-"+safe,"err","Failed: "+e.message); }
+}
+async function facGenLive(state){
+  const safe = safeId(state), client = initDb();
+  if(!client){ status("prep-status-"+safe,"err","Not connected yet, try again."); return; }
+  status("prep-status-"+safe,"","Gathering summit findings...");
+  try{
+    const res = await Promise.all([
+      client.from("summit_state_prep").select("advance_prep_summary").eq("state", state).maybeSingle(),
+      client.from("summit_b1_state_capture").select("lessons,changes_since_election,outstanding_questions").eq("state", state),
+      client.from("summit_strategic_profile").select("*").eq("state", state).maybeSingle(),
+      client.from("summit_localization_notes").select("*"),
+      client.from("summit_synthesis").select("*").in("key",["taking_stock","localization"])
+    ]);
+    const prep = res[0], refl = res[1], prof = res[2], loc = res[3], syn = res[4];
+    const system = "You are updating a briefing for one DRN state team during the DRN Learning Summit, as they begin 'Shaping Our Next Steps'. Day 1 has now happened. Fold in these real findings alongside the earlier advance draft. " + PREP_STYLE;
+    const userText = "State: "+state+"\n\nEarlier advance draft:\n"+((prep.data&&prep.data.advance_prep_summary)||"(none)")+"\n\nThis state's Taking Stock reflections:\n"+JSON.stringify(refl.data||[],null,1)+"\n\nThis state's strategic profile so far:\n"+JSON.stringify(prof.data||{},null,1)+"\n\nLocalization session notes (network-wide):\n"+JSON.stringify(loc.data||[],null,1)+"\n\nPlenary syntheses:\n"+JSON.stringify(syn.data||[],null,1)+"\n\nWrite:\n## What We Know Now\n## What Has Changed Since the Advance Draft\n## Questions for Shaping the Roadmap";
+    const text = await callClaude(system, userText, 2000);
+    const { error } = await client.from("summit_state_prep").upsert({state:state, live_synthesis_summary:text, live_synthesis_generated_at:new Date().toISOString()},{onConflict:"state"});
+    if(error) throw error;
+    status("prep-status-"+safe,"ok","Updated."); facLoadPrepState(state);
+  }catch(e){ status("prep-status-"+safe,"err","Failed: "+e.message); }
+}
+function parseJsonArray(t){
+  const a = t.indexOf("["), b = t.lastIndexOf("]");
+  if(a<0 || b<=a) return null;
+  try{ const r = JSON.parse(t.slice(a,b+1)); return Array.isArray(r) ? r : null; }catch(e){ return null; }
+}
+async function facGenSuggestions(state){
+  const safe = safeId(state), client = initDb();
+  if(!client){ status("prep-status-"+safe,"err","Not connected yet, try again."); return; }
+  status("prep-status-"+safe,"","Gathering context and drafting suggestions...");
+  try{
+    const d = await facGatherStateData(state);
+    const r = await Promise.all([
+      client.from("summit_b1_state_capture").select("lessons,changes_since_election,outstanding_questions").eq("state", state),
+      client.from("summit_strategic_profile").select("*").eq("state", state).maybeSingle(),
+      client.from("summit_state_direction").select("*").eq("state", state).maybeSingle(),
+      client.from("summit_roadmap_items").select("priority_title,objective,approach").eq("state", state),
+      client.from("summit_roadmap_items").select("state,priority_title,objective,approach,status").neq("state", state),
+      client.from("summit_localization_notes").select("*"),
+      client.from("summit_state_prep").select("advance_prep_summary").eq("state", state).maybeSingle(),
+      client.from("open_space_state").select("harvest_summary").eq("id",1).maybeSingle()
+    ]);
+    const system = "You suggest starting points for one DRN state team's Working DRN Roadmap at the DRN Learning Summit. Suggest strategies, activities, partnerships, resources, or measures grounded ONLY in the material provided. Never invent facts, programs, or numbers. Label each suggestion's source honestly: 'own' if it comes from this state's own data, reflections, or profile; 'other_states' if it comes from another state team's roadmap or experience; 'summit' if it comes from Summit sessions or syntheses. In source_detail, say briefly what it is based on (for example 'Based on the Wisconsin localization experience'). Offer between 3 and 6 suggestions, fewer if the material is thin. Do not use em dashes or en dashes. Respond with ONLY a JSON array of objects with keys title, idea, source, source_detail. No other text.";
+    const userText = "State: "+state+"\n\nThis state's strategic profile:\n"+JSON.stringify(r[1].data||{},null,1)+"\n\nThis state's strategic direction:\n"+JSON.stringify(r[2].data||{},null,1)+"\n\nThis state's Taking Stock reflections:\n"+JSON.stringify(r[0].data||[],null,1)+"\n\nThis state's dashboard data:\n"+JSON.stringify(d.dashboard.slice(-12),null,1)+"\n\nThis state's asset inventory:\n"+JSON.stringify(d.assets,null,1)+"\n\nPriorities this state has already drafted:\n"+JSON.stringify(r[3].data||[],null,1)+"\n\nOther state teams' roadmap priorities:\n"+JSON.stringify(r[4].data||[],null,1)+"\n\nLocalization session notes:\n"+JSON.stringify(r[5].data||[],null,1)+"\n\nAdvance briefing:\n"+((r[6].data&&r[6].data.advance_prep_summary)||"(none)")+"\n\nOpen-Space closing harvest:\n"+((r[7].data&&r[7].data.harvest_summary)||"(none)");
+    const text = await callClaude(system, userText, 2200);
+    const list = parseJsonArray(text);
+    if(!list || !list.length) throw new Error("The draft came back in an unexpected format. Please try again.");
+    const rows = list.slice(0,6).filter(function(s){ return s && s.title; }).map(function(s){
+      return { state:state, title:String(s.title).slice(0,200), idea:s.idea?String(s.idea):null, source:(["own","other_states","summit"].indexOf(s.source)>-1?s.source:"summit"), source_detail:s.source_detail?String(s.source_detail):null };
+    });
+    await client.from("summit_suggestions").delete().eq("state", state).eq("status","new");
+    const ins = await client.from("summit_suggestions").insert(rows);
+    if(ins.error) throw ins.error;
+    status("prep-status-"+safe,"ok",rows.length+" suggestions ready. Teams see them in Shape Our Next Steps.");
+  }catch(e){ status("prep-status-"+safe,"err","Failed: "+e.message); }
+}
+</script>
+</body>
+</html>
