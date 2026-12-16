@@ -178,8 +178,6 @@ const PHASES = [
   { key:"pre",     label:"Pre-Event",   round:null },
   { key:"round1",  label:"Round 1",     round:1 },
   { key:"round2",  label:"Round 2",     round:2 },
-  { key:"break",   label:"Break",       round:3 }, // preview round 3 during break
-  { key:"round3",  label:"Round 3",     round:3 },
   { key:"harvest", label:"Closing Harvest", round:null }
 ];
 
@@ -331,7 +329,7 @@ function renderPropose(){
         '</div>' +
         '<textarea id="p_desc" placeholder="Demonstration, peer coaching, practical exercise, open discussion..."></textarea>' +
         '<label>Round preference (optional)</label>' +
-        '<select id="p_round"><option value="">No preference</option><option value="1">Round 1</option><option value="2">Round 2</option><option value="3">Round 3</option></select>' +
+        '<select id="p_round"><option value="">No preference</option><option value="1">Round 1</option><option value="2">Round 2</option></select>' +
         '<div style="margin-top:14px"><button class="btn" id="p_submit" onclick="submitProposal()">Submit proposal</button></div>' +
         '<div class="status" id="p_status"></div>' +
       '</div>' +
@@ -512,7 +510,6 @@ async function facRenderProposals(){
         '<option value="">-</option>' +
         '<option value="1"'+(s.round==1?' selected':'')+'>1</option>' +
         '<option value="2"'+(s.round==2?' selected':'')+'>2</option>' +
-        '<option value="3"'+(s.round==3?' selected':'')+'>3</option>' +
       '</select></td>' +
       '<td style="width:110px"><input class="inline-input" data-field="location" value="'+esc(s.location||"")+'" placeholder="Table/room"></td>' +
       '<td style="width:120px"><select class="inline-input" data-field="status">' +
@@ -532,7 +529,7 @@ async function facRenderProposals(){
         '<input type="text" id="new_title" placeholder="Title">' +
         '<input type="text" id="new_host" placeholder="Host name">' +
         '<input type="text" id="new_org" placeholder="Org">' +
-        '<select id="new_round"><option value="">Round -</option><option value="1">Round 1</option><option value="2">Round 2</option><option value="3">Round 3</option></select>' +
+        '<select id="new_round"><option value="">Round -</option><option value="1">Round 1</option><option value="2">Round 2</option></select>' +
         '<input type="text" id="new_loc" placeholder="Table/room">' +
         '<button class="btn small" onclick="facAddSession()">Add</button>' +
       '</div>' +
@@ -713,7 +710,7 @@ async function facGenerateHarvest(){
 
     const system = "You are supporting the closing harvest of a live, in-person Open-Space Learning and Collaboration Exchange " +
       "for the Carter Center STAR Strategy Summit, run by Root Change. Participants chose from 21-24 concurrent peer-led " +
-      "sessions across three rounds. Your job is to synthesize everything captured so a facilitator can display it on a " +
+      "sessions across two rounds. Your job is to synthesize everything captured so a facilitator can display it on a " +
       "projector screen to around 100 people as the closing harvest, in the 20 minutes before the summit moves on. " +
       "Write in clear, grounded, spoken-friendly prose for a civic and philanthropic leadership audience. " +
       "Do not use em dashes or en dashes. Spell out 'and' rather than using an ampersand. " +
@@ -827,7 +824,7 @@ async function projRefresh(){
       '<div class="proj-welcome">' +
         '<div class="proj-badge">Open-Space Learning &amp; Collaboration Exchange</div>' +
         '<h1>Welcome</h1>' +
-        '<p>Three rounds of concurrent sessions. Choose what\'s most relevant to you, and feel free to move between sessions at any time.</p>' +
+        '<p>Two rounds of concurrent sessions. Choose what\'s most relevant to you, and feel free to move between sessions at any time.</p>' +
       '</div>';
     return;
   }
@@ -844,7 +841,7 @@ async function projRefresh(){
   const list = sessions || [];
 
   let header = '<div class="proj-header"><div class="proj-title">'+esc(info.round ? "Round "+info.round : info.label)+'</div><div class="proj-badge">Open-Space Exchange</div></div>';
-  let breakNote = (phase==="break") ? '<div class="proj-break-note">On break &mdash; here\'s what\'s coming up in Round 3</div>' : '';
+  let breakNote = '';
 
   if(!list.length){
     root.innerHTML = header + breakNote + '<div class="proj-empty">No confirmed sessions for this round yet.</div>';
@@ -914,7 +911,7 @@ async function phoneRefresh(){
     return;
   }
 
-  const breakNote = (phase==="break") ? '<p class="sub" style="color:var(--gold-dark);font-weight:600">On break. Here\'s a preview of Round 3.</p>' : '';
+  const breakNote = '';
   const { data: sessions } = await client.from("open_space_sessions").select("*").eq("status","confirmed").eq("round", info.round).order("location",{ascending:true});
   const list = sessions || [];
   let html = '<h1>'+esc(info.round ? "Round "+info.round : info.label)+'</h1>' +
