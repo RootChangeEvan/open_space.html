@@ -310,6 +310,7 @@ function renderPropose(){
     topbar("propose") +
     '<div class="wrap">' +
       '<h1>Propose a Session</h1>' +
+      '<p class="sub">Tap into the expertise of colleagues from across states and programs. Choose from two rounds of interactive, participant-led sessions to explore practical tools, develop skills, exchange experiences, and discover opportunities for collaboration.</p>' +
       '<p class="sub">Tell us what you want to host. Root Change and TCC will help organize offerings, combine overlapping proposals, and assign rounds and locations before the event.</p>' +
       '<div class="card">' +
         '<label>Session title</label><input type="text" id="p_title" placeholder="e.g. What we have learned about building trust across political divides">' +
@@ -317,6 +318,7 @@ function renderPropose(){
           '<div><label>Your name</label><input type="text" id="p_host" placeholder="Host name"></div>' +
           '<div><label>Organization</label><input type="text" id="p_org" placeholder="e.g. Michigan DRN"></div>' +
         '</div>' +
+        '<label>Co-presenter (if any)</label><input type="text" id="p_co" placeholder="Name and organization of anyone presenting with you">' +
         '<label>Session description</label>' +
         '<div class="tip-box">' +
           '<p>Tips for a compelling description</p>' +
@@ -340,6 +342,7 @@ async function submitProposal(){
   const title = document.getElementById("p_title").value.trim();
   const host = document.getElementById("p_host").value.trim();
   const org = document.getElementById("p_org").value.trim();
+  const co = document.getElementById("p_co").value.trim();
   const desc = document.getElementById("p_desc").value.trim();
   const roundPref = document.getElementById("p_round").value;
   const statusEl = document.getElementById("p_status");
@@ -353,6 +356,7 @@ async function submitProposal(){
       title: title,
       host_name: host || null,
       host_org: org || null,
+      co_presenter: co || null,
       description: desc || null,
       round: roundPref ? parseInt(roundPref,10) : null,
       status: "proposed"
@@ -363,6 +367,7 @@ async function submitProposal(){
     document.getElementById("p_title").value="";
     document.getElementById("p_host").value="";
     document.getElementById("p_org").value="";
+    document.getElementById("p_co").value="";
     document.getElementById("p_desc").value="";
     document.getElementById("p_round").value="";
   }catch(err){
@@ -505,7 +510,7 @@ async function facRenderProposals(){
     }).join("");
     tableRows += '<tr data-id="'+s.id+'"'+(dupRowIds[s.id]?' class="dup-row"':'')+'>' +
       '<td style="min-width:200px"><input class="inline-input" data-field="title" value="'+esc(s.title)+'">'+(dupRowIds[s.id]?'<span class="dup-badge">Possible duplicate</span>':'')+'</td>' +
-      '<td style="min-width:140px">'+esc(s.host_name||"")+(s.host_org?'<br><span style="color:var(--muted);font-size:12px">'+esc(s.host_org)+'</span>':'')+'</td>' +
+      '<td style="min-width:140px">'+esc(s.host_name||"")+(s.host_org?'<br><span style="color:var(--muted);font-size:12px">'+esc(s.host_org)+'</span>':'')+(s.co_presenter?'<br><span style="font-size:12px">with '+esc(s.co_presenter)+'</span>':'')+'</td>' +
       '<td style="width:70px"><select class="inline-input" data-field="round">' +
         '<option value="">-</option>' +
         '<option value="1"'+(s.round==1?' selected':'')+'>1</option>' +
@@ -529,6 +534,7 @@ async function facRenderProposals(){
         '<input type="text" id="new_title" placeholder="Title">' +
         '<input type="text" id="new_host" placeholder="Host name">' +
         '<input type="text" id="new_org" placeholder="Org">' +
+        '<input type="text" id="new_co" placeholder="Co-presenter">' +
         '<select id="new_round"><option value="">Round -</option><option value="1">Round 1</option><option value="2">Round 2</option></select>' +
         '<input type="text" id="new_loc" placeholder="Table/room">' +
         '<button class="btn small" onclick="facAddSession()">Add</button>' +
@@ -551,6 +557,7 @@ async function facAddSession(){
     title: title,
     host_name: document.getElementById("new_host").value.trim() || null,
     host_org: document.getElementById("new_org").value.trim() || null,
+    co_presenter: (document.getElementById("new_co")||{value:""}).value.trim() || null,
     round: document.getElementById("new_round").value ? parseInt(document.getElementById("new_round").value,10) : null,
     location: document.getElementById("new_loc").value.trim() || null,
     status: "confirmed"
@@ -853,7 +860,7 @@ async function projRefresh(){
     grid += '<div class="proj-session">' +
       (s.location ? '<div class="loc">'+esc(s.location)+'</div>' : '') +
       '<h3>'+esc(s.title)+'</h3>' +
-      (s.host_name ? '<div class="host">'+esc(s.host_name)+(s.host_org?' &middot; '+esc(s.host_org):'')+'</div>' : '') +
+      (s.host_name ? '<div class="host">'+esc(s.host_name)+(s.host_org?' &middot; '+esc(s.host_org):'')+(s.co_presenter?' with '+esc(s.co_presenter):'')+'</div>' : '') +
     '</div>';
   });
   grid += '</div>';
@@ -938,7 +945,7 @@ async function phoneRefresh(){
       html += '<div class="phone-sess">' +
         (s.location ? '<div class="loc">'+esc(s.location)+'</div>' : '') +
         '<h3>'+esc(s.title)+'</h3>' +
-        (s.host_name ? '<div class="host">'+esc(s.host_name)+(s.host_org?' &middot; '+esc(s.host_org):'')+'</div>' : '') +
+        (s.host_name ? '<div class="host">'+esc(s.host_name)+(s.host_org?' &middot; '+esc(s.host_org):'')+(s.co_presenter?' with '+esc(s.co_presenter):'')+'</div>' : '') +
         (s.description ? '<p style="font-size:13.5px;margin:8px 0 0;color:#444">'+esc(s.description)+'</p>' : '') +
         footer +
       '</div>';
